@@ -42,6 +42,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     for (const route of ["/", "/setup", "/join", "/display?code=12345"]) {
       await page.goto(route);
       if (route === "/setup") {
+        await page.locator("details.setup-more > summary").click();
         const timer = page.getByRole("combobox", { name: /^Answer timer/ });
         await timer.selectOption("60000");
         await expect(timer).toHaveValue("60000");

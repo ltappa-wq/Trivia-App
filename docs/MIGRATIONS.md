@@ -10,7 +10,7 @@ Use the release checkout containing the PR's migrations. Read its migration SQL
 and deployment notes, confirm the target project in the Supabase dashboard, and
 confirm a usable backup/restore plan before production changes. Apply files in
 `supabase/migrations/` by ascending filename number, starting with `0001` for a
-new project. The current sequence ends at `0026_question_results.sql`. Apply
+new project. The current sequence ends at `0027_remove_player.sql`. Apply
 only files not already successfully applied; do not edit historical migrations.
 
 ## Supabase CLI (preferred)
@@ -329,4 +329,16 @@ and returns counts for right, wrong and unanswered. Until it is applied, the
 review screen simply omits the results block; nothing else breaks.
 Run `supabase/tests/0026_question_results.sql` only on disposable local
 Supabase; fixtures roll back. The E2E job replays every migration and runs it.
+
+## 0027: host removes a player from the review screen
+
+Apply `0027_remove_player.sql` manually **before merging/deploying** the
+remove-player change. Additive only: one new RPC, `remove_player(text,text,uuid)`,
+granted to `service_role` only (called by the host-authorized server action).
+It checks the host token, locks the game row like the other room writes, acts
+only while the room is reviewing and not paused, and deletes the player; their
+answers, challenges and category suggestions go with them through the existing
+cascading foreign keys. No table, column or existing function changes.
+Run `supabase/tests/0027_remove_player.sql` only on disposable local Supabase;
+fixtures roll back. The E2E job replays every migration and runs it.
 

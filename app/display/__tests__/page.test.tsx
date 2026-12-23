@@ -4,7 +4,7 @@ import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 const { room, reveal, distribution } = vi.hoisted(() => ({ room: vi.fn(), reveal: vi.fn(), distribution: vi.fn() }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams("code=12345") }));
 vi.mock("@/lib/realtime/hooks", () => ({ useRoomState: room, useQuestionCountdown: () => 1000 }));
-vi.mock("@/lib/realtime/channel", () => ({ revealAnswer: reveal, answerDistribution: distribution }));
+vi.mock("@/lib/realtime/channel", () => ({ revealAnswer: reveal, answerDistribution: distribution, questionResults: vi.fn(async () => null) }));
 import Page from "../page";
 import { clearDisplayToken } from "@/lib/displaySession";
 beforeEach(() => {

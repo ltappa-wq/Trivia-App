@@ -79,11 +79,17 @@ function JoinForm() {
             required
           />
         </label>
-        <CategoryPicker
-          selected={suggested}
-          onToggle={toggleCategory}
-          disabled={submitting}
-        />
+        {/* Optional, so it folds away and the Join button shows without scrolling. */}
+        <details className="join-categories">
+          <summary>
+            Suggest categories (optional){suggested.length > 0 ? ` · ${suggested.length} picked` : ""}
+          </summary>
+          <CategoryPicker
+            selected={suggested}
+            onToggle={toggleCategory}
+            disabled={submitting}
+          />
+        </details>
         <button type="submit" disabled={submitting || !code || !username}>
           {submitting ? "Joining…" : "Join"}
         </button>

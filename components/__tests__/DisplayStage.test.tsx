@@ -102,3 +102,15 @@ it("renders true/false options on the TV without answer controls", () => {
   expect(screen.queryByText("Type your answer on your phone.")).toBeNull();
   noControls();
 });
+
+describe("TV results", () => {
+  it("shows who got it right and the counts during review", () => {
+    render(<DisplayStage state={{ ...state, game: { ...state.game, reviewing: true } }} token="display"
+      origin="http://localhost" offset={0} remaining={0} reveal={reveal} distribution={null}
+      results={{ index: 0, voided: false, player_count: 2, correct_count: 1, wrong_count: 1, unanswered_count: 0, correct_players: ["Bob"] }}
+      baseline={null} />);
+    const group = screen.getByRole("group", { name: "Question results" });
+    expect(group.textContent).toContain("1 right");
+    expect(group.textContent).toContain("Bob");
+  });
+});

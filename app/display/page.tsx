@@ -5,10 +5,10 @@ import { DisplayStage } from "@/components/DisplayStage";
 import { useRoundSnapshot } from "@/components/RoundRecap";
 import { clearDisplayToken, consumeDisplayToken } from "@/lib/displaySession";
 import { useQuestionCountdown, useRoomState } from "@/lib/realtime/hooks";
-import { answerDistribution, revealAnswer } from "@/lib/realtime/channel";
+import { answerDistribution, questionResults, revealAnswer } from "@/lib/realtime/channel";
 import { derivePhase } from "@/lib/gamePhase";
 import { useScopedState } from "@/lib/useScopedState";
-import type { AnswerDistribution, RevealedAnswer } from "@/lib/db/types";
+import type { AnswerDistribution, QuestionResults, RevealedAnswer } from "@/lib/db/types";
 import "./display.css";
 
 function DisplayMessage({ title, children, busy }: { title: string; children?: ReactNode; busy?: boolean }) {
@@ -47,14 +47,17 @@ function DisplaySession({ code, token }: { code: string; token: string }) {
   const origin = useSyncExternalStore(subscribeOrigin, readOrigin, () => "");
   const scope = `${token}:${game?.current_index}:${game?.reviewing}:${game?.paused}`;
   const [review, setReview] = useScopedState<{ reveal: RevealedAnswer | null; distribution: AnswerDistribution | null } | null>(scope, null);
+  const [results, setResults] = useScopedState<QuestionResults | null>(scope, null);
   useEffect(() => {
     if (!token || phase !== "review") return;
     let active = true;
     Promise.all([revealAnswer(token), answerDistribution(token)]).then(([reveal, distribution]) => {
       if (active) setReview({ reveal, distribution });
     }).catch(() => {});
+    // Separate, so a results failure never hides the answer on the big screen.
+    questionResults(token).then((r) => { if (active) setResults(r); }).catch(() => {});
     return () => { active = false; };
-  }, [token, phase, state, setReview]);
+  }, [token, phase, state, setReview, setResults]);
   // Read-only reconciliation also detects a revoked link if its broadcast was lost.
   useEffect(() => {
     if (!token) return;
@@ -69,7 +72,7 @@ function DisplaySession({ code, token }: { code: string; token: string }) {
   if (error) return <DisplayMessage title="Reconnecting…"><p>Waiting for the room connection.</p></DisplayMessage>;
   if (!state || state.role !== "display" || state.game.code !== code) return <DisplayMessage title="Invalid TV display link" />;
   return <DisplayStage state={state} token={token!} origin={origin} offset={offset} remaining={remaining}
-    reveal={review?.reveal ?? null} distribution={review?.distribution ?? null} baseline={baseline} />;
+    reveal={review?.reveal ?? null} distribution={review?.distribution ?? null} results={results} baseline={baseline} />;
 }
 function DisplayRoute() {
   const params = useSearchParams();

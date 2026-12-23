@@ -33,6 +33,8 @@ import { GameFeedback, SoundToggle } from "@/components/GameFeedback";
 import { RoundRecap, useRoundSnapshot } from "@/components/RoundRecap";
 import { GameStage } from "@/components/GameStage";
 import { PlayerLeaderboard } from "@/components/PlayerLeaderboard";
+import { ConnectionNotice } from "@/components/ConnectionNotice";
+import { useWakeLock } from "@/lib/useWakeLock";
 import type { ChallengeKind } from "@/lib/challenge";
 import type { QuestionResults as QuestionResultsData, RevealedAnswer } from "@/lib/db/types";
 
@@ -42,7 +44,7 @@ function PlayView() {
   const { credential: cred, ready: credentialReady } = usePlayerCredential(code);
   const token = cred?.token ?? null;
 
-  const { state, offset, error, loading } = useRoomState(code, token);
+  const { state, offset, error, loading, connected } = useRoomState(code, token);
 
   const game = state?.game ?? null;
   const [result, setResult] = useScopedState<SubmitResult | null>(`${token}:${game?.current_index}`, null);
@@ -113,6 +115,8 @@ function PlayView() {
   // back to the top so the prompt is the first thing on screen, even if the
   // player had scrolled down to the leaderboard during the last review.
   const questionOnScreen = experiencePhase === "get_ready" || experiencePhase === "question";
+  // Keep the phone awake from the lobby until the game ends.
+  useWakeLock(Boolean(game) && experiencePhase !== "ended");
   useEffect(() => {
     if (questionOnScreen && typeof window !== "undefined" && typeof window.scrollTo === "function") {
       try {
@@ -135,7 +139,7 @@ function PlayView() {
   }
   if (loading) return <main aria-busy="true"><p>Loading…</p></main>;
   if (error) return <main><p role="alert">{error}</p></main>;
-  if (!game) return <main><p>This saved seat is no longer valid.</p><Link href={`/join?code=${code}`}>Join room {code}</Link> · <Link href="/">Home</Link></main>;
+  if (!game) return <main><h1>You’re no longer in this game</h1><p>The host may have removed you, or this seat has expired. You can join the room again with a new name.</p><Link href={`/join?code=${code}`}>Join room {code}</Link> · <Link href="/">Home</Link></main>;
 
   const question = state?.current_question ?? null;
   const phase = derivePhase(game, question, offset);
@@ -147,6 +151,7 @@ function PlayView() {
 
   return (
     <main className={live ? "play-view play-view--live" : "play-view"}>
+      <ConnectionNotice connected={connected} />
       <header className={live ? "play-header play-header--compact" : "play-header"}>
         <h1 tabIndex={-1}>{cred.username}</h1>
         <p>Room {game.code}</p>

@@ -137,6 +137,14 @@ Live, Kahoot-style multiplayer trivia for a large group or a small group of frie
 - [x] Typed answers: the phone keyboard's action key reads Send; typing while the question heading has focus moves into the answer box. (No forced auto-focus: phones only open the keyboard on a tap, and focus starts on the question for screen readers.)
 - [x] The player lobby shows how many players have joined and who they are.
 - [x] End screen order: result and placement, then share / play again / new game, then podium and standings, then recap, feedback and tip jar.
+- [x] Players and the host see "Reconnecting…" when the live room connection drops for more than a moment (or the device goes offline), then "Back online".
+- [x] Phones and the host screen stay awake during a game where the browser supports screen wake lock.
+- [x] The join screen folds category suggestions under "Suggest categories (optional)" so Join shows without scrolling.
+- [x] The TV display shows who got each question right and the right/wrong counts during review.
+- [x] The app follows the device's dark-mode setting (the TV display keeps its own dark theme).
+- [x] Host setup folds the timer, auto-advance, family-friendly and double-points options under "More options", naming any that are set.
+- [x] On review, a player's points count up and a rank gain bounces in (visual only; reduced motion shows the final value).
+- [x] On the review screen the host can remove a player (two-step confirm). The list shows each player's recent participation, least engaged first; removal deletes the seat and score and needs migration 0027.
 - [x] R23: After the answer reveal, everyone sees a one-sentence “Did you know?” explanation (at most 25 words). Missing/invalid explanations are omitted without blocking generation. Explanations are hidden for corrected or voided questions because the original fact may be misleading, even without mentioning the old answer.
 - [x] Host advances with **Next question** or **Finish game** on the last question.
 - [x] Open challenges **block** advancing until adjudicated.

@@ -30,6 +30,19 @@
   --success-soft: oklch(0.95 0.04 150);
   --danger: #b32632;
   --danger-soft: oklch(0.95 0.03 25);
+  /* Text-only versions of the accents, so dark mode can lighten text without
+     touching button fills that carry white text. */
+  --accent-ink: var(--accent-strong);
+  --success-ink: var(--success-strong);
+  --danger-ink: var(--danger);
+  --gold-ink: #a06a00;
+  --input-bg: #ffffff;
+  --disabled-bg: #d8d3e8;
+  --disabled-text: #f4f3fb;
+  --focus-ring: #201c33;
+  --notice-bg: #fff7e6;
+  --notice-border: #f3dca6;
+  --notice-text: #92610a;
   /* Shape */
   --radius: 20px;
   --radius-sm: 13px;
@@ -142,8 +155,8 @@ button:active {
 }
 
 button:disabled {
-  background: #d8d3e8;
-  color: #f4f3fb;
+  background: var(--disabled-bg);
+  color: var(--disabled-text);
   cursor: not-allowed;
   box-shadow: none;
   filter: none;
@@ -284,7 +297,7 @@ fieldset label:active {
 fieldset label:has(input:checked) {
   border-color: var(--accent);
   background: var(--accent-soft);
-  color: var(--accent-strong);
+  color: var(--accent-ink);
 }
 
 /* Direct form labels (count, difficulty) stack their control. */
@@ -305,7 +318,7 @@ select {
   min-height: 46px;
   border: 1.5px solid var(--control-border);
   border-radius: var(--radius-sm);
-  background: #fff;
+  background: var(--input-bg);
   color: var(--text);
   width: 100%;
 }
@@ -391,7 +404,7 @@ p[aria-label*="seconds remaining"] {
   font-size: clamp(2rem, 8vw, 3rem);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--accent-strong);
+  color: var(--accent-ink);
   margin: 0.25rem 0 1rem;
 }
 
@@ -431,7 +444,7 @@ p[aria-label*="seconds remaining"] {
   animation: shake-urgent 0.3s infinite;
 }
 .countdown-ring.is-urgent .countdown-ring__face {
-  color: var(--danger);
+  color: var(--danger-ink);
 }
 @keyframes shake-urgent {
   0%, 100% { transform: translateX(0); }
@@ -447,7 +460,7 @@ p[aria-label*="seconds remaining"] {
 /* --- States ------------------------------------------------------------- */
 p[role="alert"] {
   background: var(--danger-soft);
-  color: var(--danger);
+  color: var(--danger-ink);
   border: 1px solid oklch(0.85 0.08 25);
   border-radius: var(--radius-sm);
   padding: 0.7rem 0.9rem;
@@ -465,7 +478,7 @@ section p[aria-live="assertive"] {
 }
 
 a {
-  color: var(--accent-strong);
+  color: var(--accent-ink);
   font-weight: 600;
   text-decoration: none;
 }
@@ -664,7 +677,7 @@ a:hover {
   font-weight: 700;
   font-size: clamp(2.2rem, 7vw, 3.2rem);
   letter-spacing: 0.12em;
-  color: var(--accent-strong);
+  color: var(--accent-ink);
 }
 
 /* Landing links read as stacked buttons (legacy fallback). */
@@ -692,7 +705,7 @@ main > ul > li {
 /* --- Secondary / ghost buttons (challenge, back-to-edit) ---------------- */
 button.ghost {
   background: transparent;
-  color: var(--accent-strong);
+  color: var(--accent-ink);
   border: 1.5px solid var(--border);
   box-shadow: none;
 }
@@ -708,13 +721,13 @@ button.ghost:hover {
 section p.result.correct {
   background: var(--success-soft);
   border-color: oklch(0.82 0.09 150);
-  color: var(--success-strong);
+  color: var(--success-ink);
 }
 
 section p.result.wrong {
   background: var(--danger-soft);
   border-color: oklch(0.85 0.08 25);
-  color: var(--danger);
+  color: var(--danger-ink);
 }
 
 /* --- Correct-answer reveal (review phase) ------------------------------ */
@@ -825,7 +838,7 @@ section p.result.wrong {
   --bar-color: var(--success-strong);
 }
 .answer-dist__row.is-correct .answer-dist__label {
-  color: var(--success-strong);
+  color: var(--success-ink);
 }
 @media (prefers-reduced-motion: reduce) {
   .answer-dist__bar {
@@ -901,7 +914,7 @@ section p.result.correct {
   padding: 0.5rem 0.9rem;
   border-radius: var(--radius-sm);
   background: var(--accent-soft);
-  color: var(--accent-strong);
+  color: var(--accent-ink);
   font-weight: 600;
   box-shadow: var(--shadow-sm);
   transform-origin: left center;
@@ -1024,10 +1037,10 @@ section p.result.correct {
   font-family: var(--display);
   font-weight: 700;
   font-size: 1.7rem;
-  color: var(--accent-strong);
+  color: var(--accent-ink);
 }
 .placement-card--winner .placement-card__rank {
-  color: #a06a00;
+  color: var(--gold-ink);
 }
 .placement-card__sub {
   color: var(--muted);
@@ -1076,7 +1089,7 @@ section p.result.correct {
 
 .adjudication .reject {
   background: transparent;
-  color: var(--danger);
+  color: var(--danger-ink);
   border: 1px solid oklch(0.8 0.1 25);
   box-shadow: none;
 }
@@ -1089,9 +1102,9 @@ section p.result.correct {
 
 /* --- Paused / voided overlays get an amber "attention" treatment -------- */
 section p.overlay {
-  background: #fff7e6;
-  border: 1px solid #f3dca6;
-  color: #92610a;
+  background: var(--notice-bg);
+  border: 1px solid var(--notice-border);
+  color: var(--notice-text);
 }
 
 /* --- Get-ready 3–2–1 interstitial --------------------------------------- */
@@ -1135,7 +1148,7 @@ section p.overlay {
   font-family: var(--display);
   font-weight: 700;
   font-size: 3.5rem;
-  color: var(--accent-strong);
+  color: var(--accent-ink);
   line-height: 1;
 }
 .get-ready__hint {
@@ -1214,7 +1227,7 @@ section p.overlay {
   resize: vertical;
 }
 .feedback-form__thanks {
-  color: var(--success-strong);
+  color: var(--success-ink);
   font-weight: 600;
   margin: 0;
 }
@@ -1332,7 +1345,7 @@ fieldset label.is-disabled {
 .chip.is-selected {
   border-color: var(--accent);
   background: var(--accent-soft);
-  color: var(--accent-strong);
+  color: var(--accent-ink);
 }
 
 .chip:disabled {
@@ -1367,7 +1380,7 @@ fieldset label.is-disabled {
 
 .answer-progress__players { display: flex; flex-wrap: wrap; gap: 0.5rem; list-style: none; padding: 0; }
 .answer-progress__player { padding: 0.4rem 0.75rem; border: 1px solid currentColor; border-radius: 999px; opacity: 1; }
-.answer-progress__player--answered { background: var(--success-soft); color: var(--success-strong); opacity: 1; }
+.answer-progress__player--answered { background: var(--success-soft); color: var(--success-ink); opacity: 1; }
 
 /* Round feedback remains readable when motion is disabled. */
 .round-recap {
@@ -1391,7 +1404,7 @@ fieldset label.is-disabled {
   overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
 }
 .stage-accessibility { display: contents; }
-:focus-visible { outline: 3px solid #201c33; outline-offset: 4px; }
+:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 4px; }
 .answer-tiles li button { color: var(--text); border-color: var(--control-border); }
 .answer-tile__shape { color: var(--text); }
 .adjudication .uphold, .copy-link button.is-copied { background: #226b3b; color: #fff; }
@@ -1433,7 +1446,7 @@ fieldset label.is-disabled {
   padding: 0.6rem 1rem;
   border: 1px solid var(--accent-strong);
   border-radius: var(--radius-sm);
-  color: var(--accent-strong);
+  color: var(--accent-ink);
   background: var(--surface);
   font-weight: 600;
   text-decoration: none;
@@ -1495,7 +1508,7 @@ fieldset label.is-disabled {
 }
 .question-results__count--right {
   background: var(--success-soft);
-  color: var(--success-strong);
+  color: var(--success-ink);
   border-color: transparent;
 }
 .question-results__count--wrong {
@@ -1637,7 +1650,7 @@ fieldset label.is-disabled {
   background: var(--surface);
   border: 1px solid var(--border);
 }
-.answer-breakdown__tag--correct { color: var(--success-strong); }
+.answer-breakdown__tag--correct { color: var(--success-ink); }
 .answer-breakdown__typed { margin: 0; font-weight: 600; }
 
 /* --- Player leaderboard: top five plus you ------------------------------- */
@@ -1681,4 +1694,133 @@ fieldset label.is-disabled {
 .game-over__actions .share-result,
 .game-over__actions .game-over__cta,
 .game-over__actions section { margin: 0; }
+
+/* --- Live connection notice ----------------------------------------------- */
+.connection-notice:empty {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+.connection-notice--down,
+.connection-notice--back {
+  position: sticky;
+  top: 0.5rem;
+  z-index: 20;
+  margin: 0 0 0.75rem;
+  padding: 0.55rem 0.9rem;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  text-align: center;
+}
+.connection-notice--down {
+  background: var(--notice-bg);
+  border: 1px solid var(--notice-border);
+  color: var(--notice-text);
+}
+.connection-notice--back {
+  background: var(--success-soft);
+  color: var(--success-ink);
+}
+
+/* --- Folded optional sections (join categories, setup extras, host tools) -- */
+.join-categories,
+.setup-more,
+.manage-players {
+  margin-block: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.6rem 0.9rem;
+}
+.join-categories > summary,
+.setup-more > summary,
+.manage-players > summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 32px;
+  display: list-item;
+}
+.setup-more__summary { font-weight: 400; color: var(--muted); }
+.join-categories[open] > summary,
+.setup-more[open] > summary,
+.manage-players[open] > summary { margin-bottom: 0.5rem; }
+.join-categories .category-picker { margin: 0; border: 0; padding: 0; }
+
+/* --- Host: manage players on review ---------------------------------------- */
+.manage-players__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.host-view section .manage-players__list li,
+.manage-players__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  padding: 0.5rem 0;
+  font-size: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+.manage-players__name { font-weight: 600; }
+.manage-players__status { color: var(--muted); font-size: 0.9rem; flex: 1 1 auto; }
+.manage-players__confirm { display: inline-flex; gap: 0.4rem; flex-wrap: wrap; }
+.manage-players button { min-height: 40px; padding: 0.4rem 0.8rem; }
+
+/* --- Livelier score reveal --------------------------------------------------- */
+.points-burst {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: clamp(2.2rem, 9vw, 3.2rem);
+  line-height: 1;
+  color: var(--success-ink);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  animation: points-pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.points-burst__unit { font-size: 0.45em; }
+.points-burst__rank {
+  display: inline-block;
+  margin-inline-start: 0.4rem;
+  font-size: 0.5em;
+  color: var(--accent-ink);
+  animation: rank-hop 0.6s 0.5s ease-out both;
+}
+.rank-movement { animation: rank-hop 0.6s ease-out both; }
+@keyframes points-pop {
+  from { transform: scale(0.6); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes rank-hop {
+  0% { transform: translateY(6px); opacity: 0; }
+  60% { transform: translateY(-4px); opacity: 1; }
+  100% { transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .points-burst, .points-burst__rank, .rank-movement { animation: none; }
+}
+
+/* --- Dark mode: follow the device setting ------------------------------------ */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --surface: #1e1a2e;
+    --surface-2: #29233d;
+    --text: #f1eefb;
+    --muted: #b6aecf;
+    --border: #3b3454;
+    --control-border: #8c84a6;
+    --accent-soft: #34284a;
+    --accent-ink: #f39ad0;
+    --success-strong: #2f8a4d;
+    --success-ink: #8fe3a9;
+    --success-soft: oklch(0.32 0.06 150);
+    --danger-ink: #ff8a93;
+    --danger-soft: oklch(0.32 0.07 25);
+    --gold-ink: #f3c64e;
+    --input-bg: #15121f;
+    --disabled-bg: #3b3454;
+    --disabled-text: #9c95b5;
+    --focus-ring: #f1eefb;
+    --notice-bg: #3a2e12;
+    --notice-border: #6b5320;
+    --notice-text: #f6d58a;
+    --shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+    --shadow-sm: 0 6px 16px rgba(0, 0, 0, 0.35);
+  }
+}
 
