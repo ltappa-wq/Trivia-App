@@ -39,8 +39,12 @@ function QuestionAnswerPanel({
   onResult,
 }: AnswerPanelProps) {
   const tiles = useRef<HTMLUListElement>(null);
+  const input = useRef<HTMLInputElement>(null);
   const [answeredIndex, setAnsweredIndex] = useState<number | null>(null);
   const [localResult, setResult] = useState<SubmitResult | null>(null);
+  // What this device just submitted, so the locked screen can show the pick
+  // straight away instead of only after a reload restores it.
+  const [submitted, setSubmitted] = useState<string | null>(null);
   const [typed, setTyped] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -57,6 +61,7 @@ function QuestionAnswerPanel({
       const res = await submitAnswer(token, answer);
       gameSound.haptic("lock");
       setResult(res);
+      setSubmitted(answer);
       setAnsweredIndex(currentIndex);
       setTyped("");
       onResult?.(res);
@@ -85,20 +90,42 @@ function QuestionAnswerPanel({
     return () => document.removeEventListener("keydown", handleKey);
   }, [question.mode, locked, timeUp, submitting]);
 
+  // Type-answer: focus starts on the question heading (screen readers read the
+  // question first), so typing there jumps straight into the answer box. The
+  // keystroke that moves focus lands in the box, so nothing is lost.
+  useEffect(() => {
+    if (question.mode !== "type_answer" || locked || timeUp) return;
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const target = event.target as HTMLElement;
+      if (!target.matches?.("[data-question-heading]")) return;
+      if (event.key.length !== 1 || event.key === " ") return;
+      input.current?.focus({ preventScroll: true });
+    };
+    document.addEventListener("keydown", handleKey);
+    return () => document.removeEventListener("keydown", handleKey);
+  }, [question.mode, locked, timeUp]);
+
   if (locked) {
+    const raw = myAnswer?.raw_answer ?? submitted;
+    const pick = raw === null ? null
+      : question.mode !== "type_answer" ? question.options?.[Number(raw)] ?? raw : raw;
     return (
-      <p className={`result ${result?.correct ? "correct" : "wrong"}`} aria-live="assertive">
-        {/* Celebrate a correct answer on this device only (R1). */}
-        {result?.correct && <Fireworks />}
-        {result?.correct ? "✓ Correct" : "✗ Answer locked in"}
-        {myAnswer && <span> — Your answer: {question.mode !== "type_answer" ? question.options?.[Number(myAnswer.raw_answer)] ?? myAnswer.raw_answer : myAnswer.raw_answer}</span>}
-        {result && result.points > 0 ? ` — +${formatNumber(result.points)}` : ""}
-        {result?.correct && (result.streak ?? 0) >= STREAK_BADGE_MIN && (
-          <span className="streak-badge">
-            🔥 {formatNumber(result.streak ?? 0)} in a row!
-          </span>
-        )}
-      </p>
+      <div className="locked-in" aria-live="assertive">
+        <p className={`result ${result?.correct ? "correct" : "wrong"}`}>
+          {/* Celebrate a correct answer on this device only (R1). */}
+          {result?.correct && <Fireworks />}
+          {result?.correct ? "✓ Correct" : "✗ Answer locked in"}
+          {result && result.points > 0 ? ` — +${formatNumber(result.points)}` : ""}
+          {result?.correct && (result.streak ?? 0) >= STREAK_BADGE_MIN && (
+            <span className="streak-badge">
+              🔥 {formatNumber(result.streak ?? 0)} in a row!
+            </span>
+          )}
+        </p>
+        {pick !== null && <p className="locked-in__pick">Your answer: {pick}</p>}
+        {!timeUp && <p className="locked-in__wait">Hang tight. The answer shows once everyone has answered or time runs out.</p>}
+      </div>
     );
   }
   if (timeUp) return <p>Time’s up — waiting for the next question.</p>;
@@ -128,7 +155,16 @@ function QuestionAnswerPanel({
         >
           <label>
             Your answer
-            <input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
+            <input
+              ref={input}
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              // The phone keyboard's action key reads "Send" and submits.
+              enterKeyHint="send"
+            />
           </label>
           <button type="submit" disabled={submitting || !typed.trim()}>
             Submit

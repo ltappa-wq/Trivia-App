@@ -29,8 +29,8 @@ function ResultsView() {
         standings={state?.leaderboard ?? []}
         myPlayerId={state?.player?.id}
         roomCode={code}
+        playAgain={<Rematch code={code} rematchCode={state?.game.rematch_code} />}
       />
-      <Rematch code={code} rematchCode={state?.game.rematch_code} />
     </main>
   );
 }

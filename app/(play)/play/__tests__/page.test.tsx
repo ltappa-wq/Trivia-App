@@ -65,3 +65,16 @@ describe("question first on a phone", () => {
     expect(screen.getByText("Question 1 of 5")).toBeTruthy();
   });
 });
+
+describe("lobby roster", () => {
+  it("shows a waiting player who else has joined", async () => {
+    mocks.state = state();
+    mocks.state.game = { ...mocks.state.game, status: "lobby", current_index: -1 };
+    mocks.state.leaderboard = [{ id: "p", username: "Ada", score: 0 }, { id: "q", username: "Bo", score: 0 }];
+    render(<PlayPage />);
+    const roster = await screen.findByRole("list", { name: "Players in the room" });
+    expect(roster.textContent).toContain("Ada (you)");
+    expect(roster.textContent).toContain("Bo");
+    expect(screen.getByText("2 players in the room")).toBeTruthy();
+  });
+});

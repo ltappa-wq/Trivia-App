@@ -7,12 +7,14 @@
 // phase-gated RPC that players do not call.
 
 import { AnswerReveal } from "@/components/AnswerReveal";
+import { AnswerBreakdown } from "@/components/AnswerBreakdown";
 import { AnswerDistribution } from "@/components/AnswerDistribution";
 import { ChallengeActions } from "@/components/ChallengeActions";
 import { QuestionResults } from "@/components/QuestionResults";
 import type { ChallengeKind } from "@/lib/challenge";
 import type {
   AnswerDistribution as AnswerDistributionData,
+  MyAnswer,
   QuestionResults as QuestionResultsData,
   RevealedAnswer,
 } from "@/lib/db/types";
@@ -24,6 +26,9 @@ export interface ReviewStageProps {
   distribution: AnswerDistributionData | null;
   /** Who got it right and right/wrong counts; shown to every role. */
   results?: QuestionResultsData | null;
+  /** Show the player's own pick against the options (players, not spectators). */
+  showMyPick?: boolean;
+  myAnswer?: MyAnswer | null;
   isHost: boolean;
   /** Anyone holding a player credential may challenge — including a host who plays. */
   canChallenge: boolean;
@@ -39,6 +44,8 @@ export function ReviewStage({
   reveal,
   distribution,
   results = null,
+  showMyPick = false,
+  myAnswer = null,
   isHost,
   canChallenge,
   challenging,
@@ -59,6 +66,7 @@ export function ReviewStage({
       )}
 
       <AnswerReveal reveal={reveal} />
+      {showMyPick && !voided && <AnswerBreakdown reveal={reveal} myAnswer={myAnswer} />}
       {/* A correction or void can invalidate the fact even without naming the old answer. */}
       {!voided && !reveal?.correction && reveal?.explanation && (
         <aside className="answer-reveal question-explanation" aria-label="Did you know?">

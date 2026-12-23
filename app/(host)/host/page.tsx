@@ -539,8 +539,8 @@ function HostView() {
             standings={leaderboard}
             myPlayerId={state?.player?.id}
             roomCode={game.code}
+            playAgain={<Rematch code={game.code} rematchCode={state?.game.rematch_code} host />}
           />
-          <Rematch code={game.code} rematchCode={state?.game.rematch_code} host />
         </>
       )}
     </main>

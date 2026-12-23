@@ -1,8 +1,10 @@
 "use client";
-// Unified end screen for host and player: podium, full standings, home CTA,
-// and optional feedback form (emailed via submitFeedback).
+// Unified end screen for host and player. Ordered so a phone shows what
+// matters first: the result and your placement, then the next actions (share,
+// play again, new game), then the podium and standings, with the recap,
+// feedback form and tip jar further down.
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { GameRecap } from "@/components/GameRecap";
 import { ShareResult } from "@/components/ShareResult";
@@ -21,11 +23,14 @@ export function GameOver({
   standings,
   myPlayerId,
   roomCode,
+  playAgain,
 }: {
   recapToken?: string | null;
   standings: LeaderboardEntry[];
   myPlayerId?: string | null;
   roomCode?: string;
+  /** The page's rematch control, shown with the other next-step actions. */
+  playAgain?: ReactNode;
 }) {
   const summaryId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -77,6 +82,16 @@ export function GameOver({
         </div>
       )}
 
+      <div className="game-over__actions">
+        <ShareResult standings={standings} playerId={myPlayerId} />
+        {playAgain}
+        <p className="game-over__cta">
+          <Link className="cta-primary" href="/">
+            Start a new game
+          </Link>
+        </p>
+      </div>
+
       <Podium standings={sorted} />
 
       <ol className="results-list">
@@ -98,14 +113,6 @@ export function GameOver({
       </ol>
 
       {recapToken && <GameRecap token={recapToken} />}
-
-      <ShareResult standings={standings} playerId={myPlayerId} />
-
-      <p className="game-over__cta">
-        <Link className="cta-primary" href="/">
-          Start a new game
-        </Link>
-      </p>
 
       <form className="feedback-form" onSubmit={(e) => void sendFeedback(e)}>
         <h3>Send feedback</h3>

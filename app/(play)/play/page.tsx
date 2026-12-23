@@ -26,13 +26,13 @@ import { useAutoAdvance } from "@/lib/realtime/useAutoAdvance";
 import { useAutoClose } from "@/lib/realtime/useAutoClose";
 import { AnswerProgress } from "@/components/AnswerProgress";
 import { derivePhase } from "@/lib/gamePhase";
-import { rankedStandings } from "@/lib/roundRecap";
-import { formatScore } from "@/lib/formatScore";
+import { formatNumber } from "@/lib/formatScore";
 import { Rematch } from "@/components/Rematch";
 import { GameOver } from "@/components/GameOver";
 import { GameFeedback, SoundToggle } from "@/components/GameFeedback";
 import { RoundRecap, useRoundSnapshot } from "@/components/RoundRecap";
 import { GameStage } from "@/components/GameStage";
+import { PlayerLeaderboard } from "@/components/PlayerLeaderboard";
 import type { ChallengeKind } from "@/lib/challenge";
 import type { QuestionResults as QuestionResultsData, RevealedAnswer } from "@/lib/db/types";
 
@@ -172,6 +172,24 @@ function PlayView() {
           </p>
         </div>
       )}
+      {phase.phase === "lobby" && (
+        // Outside the live region above, so each join isn't read aloud.
+        <section className="lobby-roster-section">
+          {/* Who's here so far, so a waiting player knows the room is filling up. */}
+          <p className="lobby-roster__count">
+            {leaderboard.length === 1 ? "1 player in the room" : `${formatNumber(leaderboard.length)} players in the room`}
+          </p>
+          {leaderboard.length > 0 && (
+            <ul className="lobby-roster" aria-label="Players in the room">
+              {leaderboard.map((p) => (
+                <li key={p.id} className={p.id === state?.player?.id ? "is-you" : undefined}>
+                  {p.username}{p.id === state?.player?.id ? " (you)" : ""}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       <GameStage
         timerMs={answerTimerMs(game, question)}
@@ -205,13 +223,7 @@ function PlayView() {
       {started && phase.phase !== "ended" && (
         <section>
           <h2>Leaderboard</h2>
-          <ol>
-            {rankedStandings(leaderboard).map((p) => (
-              <li key={p.id} value={p.rank}>
-                {p.username} — {formatScore(p.score)}
-              </li>
-            ))}
-          </ol>
+          <PlayerLeaderboard standings={leaderboard} myPlayerId={state?.player?.id} />
         </section>
       )}
 
@@ -222,8 +234,8 @@ function PlayView() {
             standings={leaderboard}
             myPlayerId={state?.player?.id}
             roomCode={game.code}
+            playAgain={<Rematch code={game.code} rematchCode={state?.game.rematch_code} />}
           />
-          <Rematch code={game.code} rematchCode={state?.game.rematch_code} />
         </>
       )}
     </main>

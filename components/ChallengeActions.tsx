@@ -1,5 +1,8 @@
 "use client";
 // Shared challenge controls for review (and live) on player + host-as-player.
+// During a live question they sit behind a small "Problem with this question?"
+// disclosure so they don't crowd the answer buttons on a phone; in review they
+// stay out in the open.
 
 import type { ChallengeKind } from "@/lib/challenge";
 
@@ -8,14 +11,17 @@ export function ChallengeActions({
   challengeError,
   showAnswerDispute,
   onChallenge,
+  collapsed = false,
 }: {
   challenging: boolean;
   challengeError: string | null;
   /** True when the player was marked wrong on this question. */
   showAnswerDispute: boolean;
   onChallenge: (type: ChallengeKind) => void;
+  /** Tuck the controls behind a disclosure (live question). */
+  collapsed?: boolean;
 }) {
-  return (
+  const controls = (
     <div className="challenge-actions">
       {challengeError && <p role="alert">{challengeError}</p>}
       <p className="challenge-actions__hint">Think this question is unfair or wrong?</p>
@@ -38,5 +44,13 @@ export function ChallengeActions({
         </button>
       )}
     </div>
+  );
+  if (!collapsed) return controls;
+  return (
+    // An error opens it so the message is never hidden.
+    <details className="challenge-disclosure" open={challengeError ? true : undefined}>
+      <summary>Problem with this question?</summary>
+      {controls}
+    </details>
   );
 }

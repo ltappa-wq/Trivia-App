@@ -20,16 +20,24 @@ export function Countdown({
   const pct = total > 0 ? Math.max(0, Math.min(100, (remaining / total) * 100)) : 0;
   const urgent = seconds <= URGENT_SECONDS;
 
+  // One timer for assistive tech; two visuals. Phones in the player view show a
+  // slim bar so the answer buttons fit on screen; everywhere else keeps the ring.
   return (
     <>
     <p className="sr-only" role="status" aria-atomic="true">{timeWarning(remaining)}</p>
     <div
-      className={`countdown-ring${urgent ? " is-urgent" : ""}`}
+      className={`countdown${urgent ? " is-urgent" : ""}`}
       style={{ ["--pct" as string]: pct }}
       role="timer"
       aria-label={`${seconds} seconds remaining`}
     >
-      <span className="countdown-ring__face">{seconds}s</span>
+      <div className={`countdown-ring${urgent ? " is-urgent" : ""}`} aria-hidden="true">
+        <span className="countdown-ring__face">{seconds}s</span>
+      </div>
+      <div className="countdown-bar" aria-hidden="true">
+        <span className="countdown-bar__fill" />
+        <span className="countdown-bar__label">{seconds}s</span>
+      </div>
     </div>
     </>
   );

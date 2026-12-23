@@ -101,6 +101,8 @@ for (const mode of ["multiple_choice", "type_answer"] as const) {
       await Promise.all([scan(host, `host ${mode}`), scan(player, `player ${mode}`), scan(tv, `TV ${mode}`)]);
 
       // Challenge and resolve entirely with the keyboard, before answering.
+      // Live-question challenges sit behind a keyboard-reachable disclosure.
+      await keyboardActivate(player, player.locator(".challenge-disclosure > summary"));
       await keyboardActivate(player, player.getByRole("button", { name: "Challenge this question" }));
       await expect(host.getByRole("button", { name: "Reject" })).toBeVisible();
       await expect(tv.getByRole("heading", { name: "Paused", exact: true })).toBeFocused();
