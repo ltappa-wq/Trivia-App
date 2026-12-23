@@ -35,6 +35,7 @@ export function GameOver({
   const myRank = (myPlayerId && rankMovement(sorted, null, myPlayerId)?.rank) || 0;
   useEffect(() => { gameSound.play("gameOver", `ended:${roomCode ?? "results"}`); }, [roomCode]);
   const iWon = myPlayerId ? winnerIds.has(myPlayerId) : false;
+  const myName = myPlayerId ? sorted.find((p) => p.id === myPlayerId)?.username ?? null : null;
 
   const [feedback, setFeedback] = useState("");
   const [fbStatus, setFbStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
@@ -48,6 +49,7 @@ export function GameOver({
       await submitFeedback({
         message: feedback,
         roomCode: roomCode ?? null,
+        token: recapToken ?? null,
       });
       setFbStatus("sent");
       setFeedback("");
@@ -108,6 +110,7 @@ export function GameOver({
       <form className="feedback-form" onSubmit={(e) => void sendFeedback(e)}>
         <h3>Send feedback</h3>
         <p className="field__hint">Ideas, bugs, or how the game felt — we read every note.</p>
+        {myName && <p className="feedback-form__sender">Sending as <strong>{myName}</strong></p>}
         <label>
           Your feedback
           <textarea

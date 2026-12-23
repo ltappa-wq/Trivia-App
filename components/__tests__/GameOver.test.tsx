@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { submitFeedback } from "@/app/actions/submitFeedback";
 import { GameOver } from "../GameOver";
 import type { LeaderboardEntry } from "@/lib/db/types";
 
@@ -146,5 +147,22 @@ describe("GameOver — optional tip jar", () => {
       expect(link.getAttribute("target")).toBe("_blank");
       expect(link.getAttribute("rel")).toBe("noopener noreferrer");
     }
+  });
+});
+
+describe("GameOver — feedback sender", () => {
+  it("shows who the feedback is from and sends the submitter's own token", async () => {
+    render(<GameOver recapToken="player-token" standings={STANDINGS} myPlayerId="p2" roomCode="ABC123" />);
+    expect(screen.getByText(/Sending as/).textContent).toBe("Sending as Grace");
+    fireEvent.change(screen.getByLabelText("Your feedback"), { target: { value: "Great game" } });
+    fireEvent.click(screen.getByRole("button", { name: "Submit feedback" }));
+    await waitFor(() => expect(submitFeedback).toHaveBeenCalledWith({
+      message: "Great game", roomCode: "ABC123", token: "player-token",
+    }));
+  });
+
+  it("shows no sender line for a host who did not play", () => {
+    render(<GameOver recapToken="host-token" standings={STANDINGS} roomCode="ABC123" />);
+    expect(screen.queryByText(/Sending as/)).toBeNull();
   });
 });

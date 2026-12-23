@@ -33,6 +33,7 @@ function props(over: Partial<GameStageProps> = {}): GameStageProps {
     phase: over.phase ?? { phase: "question", voided: false },
     question: over.question !== undefined ? over.question : MC_QUESTION,
     currentIndex: over.currentIndex ?? 2,
+    questionCount: over.questionCount,
     revealAt: over.revealAt !== undefined ? over.revealAt : new Date().toISOString(),
     offset: over.offset ?? 0,
     remaining: over.remaining !== undefined ? over.remaining : 8_000,
@@ -41,6 +42,7 @@ function props(over: Partial<GameStageProps> = {}): GameStageProps {
     playerToken: over.playerToken !== undefined ? over.playerToken : "player-token",
     reveal: over.reveal !== undefined ? over.reveal : null,
     distribution: over.distribution !== undefined ? over.distribution : null,
+    results: over.results,
     challenging: over.challenging ?? false,
     challengeError: over.challengeError ?? null,
     showAnswerDispute: over.showAnswerDispute ?? false,
@@ -301,4 +303,42 @@ it("focuses get-ready when its reveal timestamp arrives after the phase", () => 
   const { rerender } = render(<GameStage {...props({ phase: { phase: "get_ready" }, revealAt: null })} />);
   rerender(<GameStage {...props({ phase: { phase: "get_ready" }, revealAt: new Date(Date.now() + 3000).toISOString() })} />);
   expect(document.activeElement).toBe(screen.getByText("Get ready"));
+});
+
+describe("question counter, review question and results (both roles)", () => {
+  const reviewing = { phase: "review" as const, voided: false };
+  const results = {
+    index: 2, voided: false, player_count: 3, correct_count: 1, wrong_count: 2,
+    unanswered_count: 0, correct_players: ["Ada"],
+  };
+
+  it("shows 'Question X of Y' to host and player in every live phase", () => {
+    for (const role of [asHostOnly, {}]) {
+      for (const phase of [{ phase: "question" as const, voided: false }, reviewing]) {
+        render(<GameStage {...props({ ...role, phase, questionCount: 10 })} />);
+        expect(screen.getByText("Question 3 of 10")).toBeTruthy();
+        cleanup();
+      }
+      render(<GameStage {...props({ ...role, phase: { phase: "get_ready" }, questionCount: 10,
+        revealAt: new Date(Date.now() + 3_000).toISOString() })} />);
+      expect(screen.getByText("Question 3 of 10")).toBeTruthy();
+      cleanup();
+    }
+  });
+
+  it("keeps the original question on the review screen", () => {
+    render(<GameStage {...props({ phase: reviewing })} />);
+    expect(screen.getByText("What is the capital of France?")).toBeTruthy();
+  });
+
+  it("shows who got it right and the counts to host and player alike", () => {
+    for (const role of [asHostOnly, {}]) {
+      render(<GameStage {...props({ ...role, phase: reviewing, results })} />);
+      const group = screen.getByRole("group", { name: "Question results" });
+      expect(group.textContent).toContain("1 right");
+      expect(group.textContent).toContain("2 wrong");
+      expect(group.textContent).toContain("Ada");
+      cleanup();
+    }
+  });
 });

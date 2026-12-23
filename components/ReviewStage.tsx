@@ -9,9 +9,11 @@
 import { AnswerReveal } from "@/components/AnswerReveal";
 import { AnswerDistribution } from "@/components/AnswerDistribution";
 import { ChallengeActions } from "@/components/ChallengeActions";
+import { QuestionResults } from "@/components/QuestionResults";
 import type { ChallengeKind } from "@/lib/challenge";
 import type {
   AnswerDistribution as AnswerDistributionData,
+  QuestionResults as QuestionResultsData,
   RevealedAnswer,
 } from "@/lib/db/types";
 
@@ -20,6 +22,8 @@ export interface ReviewStageProps {
   reveal: RevealedAnswer | null;
   /** Host-only; null for players and for hosts before the RPC resolves. */
   distribution: AnswerDistributionData | null;
+  /** Who got it right and right/wrong counts; shown to every role. */
+  results?: QuestionResultsData | null;
   isHost: boolean;
   /** Anyone holding a player credential may challenge — including a host who plays. */
   canChallenge: boolean;
@@ -34,6 +38,7 @@ export function ReviewStage({
   voided,
   reveal,
   distribution,
+  results = null,
   isHost,
   canChallenge,
   challenging,
@@ -61,6 +66,7 @@ export function ReviewStage({
           <p>{reveal.explanation}</p>
         </aside>
       )}
+      <QuestionResults results={results} />
       {isHost && <AnswerDistribution dist={distribution} />}
 
       {canChallenge && (

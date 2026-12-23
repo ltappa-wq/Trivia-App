@@ -125,6 +125,10 @@ Live, Kahoot-style multiplayer trivia for a large group or a small group of frie
 - [x] During a question, everyone sees the answered count; the host also sees player chips light up as answers lock in and can **End question now** early. Player progress exposes counts only, never answer text or correctness.
 - [x] Ending a game atomically rejects open challenges and clears pause/review state; repeated end requests are safe.
 - [x] During review, host and players see the **correct answer** (and host sees distribution where applicable).
+- [x] During review, host and players also see the **original question**, who got it right, and how many got it right, wrong or didn't answer (wrong answerers are counted, never named; needs migration 0026).
+- [x] Every live phase shows **Question X of Y** to the host and every player.
+- [x] On a phone, the live question sits at the top of the player screen (compact identity row above it; the page returns to the top for each new question).
+- [x] End-of-game feedback emails include the sender's username, looked up server-side from their own token ("Host" for a host who didn't play).
 - [x] R23: After the answer reveal, everyone sees a one-sentence “Did you know?” explanation (at most 25 words). Missing/invalid explanations are omitted without blocking generation. Explanations are hidden for corrected or voided questions because the original fact may be misleading, even without mentioning the old answer.
 - [x] Host advances with **Next question** or **Finish game** on the last question.
 - [x] Open challenges **block** advancing until adjudicated.

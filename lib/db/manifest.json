@@ -311,5 +311,14 @@
       "games.family_friendly",
       "games.family_replaced_count"
     ]
+  },
+  "0026_question_results.sql": {
+    "functions": [
+      {
+        "signature": "question_results(text)",
+        "access": "client"
+      }
+    ],
+    "columns": []
   }
 }

@@ -10,7 +10,7 @@ Use the release checkout containing the PR's migrations. Read its migration SQL
 and deployment notes, confirm the target project in the Supabase dashboard, and
 confirm a usable backup/restore plan before production changes. Apply files in
 `supabase/migrations/` by ascending filename number, starting with `0001` for a
-new project. The current sequence ends at `0025_family_friendly.sql`. Apply
+new project. The current sequence ends at `0026_question_results.sql`. Apply
 only files not already successfully applied; do not edit historical migrations.
 
 ## Supabase CLI (preferred)
@@ -316,3 +316,17 @@ and preserves authorization, grants, retry idempotence and all existing settings
 The new room starts with a zero replacement count. No hydration RPC is changed.
 Run `supabase/tests/0025_family_friendly.sql` only on disposable local Supabase;
 fixtures roll back. The E2E job replays every migration and runs this behavior test.
+
+## 0026: per-question results on the review screen
+
+Apply `0026_question_results.sql` manually **before merging/deploying** the
+review-screen results change. It is additive: one new read-only RPC,
+`question_results(text)`, granted to `anon`/`authenticated` like
+`answer_distribution`. No table, column or existing function changes. It is
+phase-gated (only while reviewing or after the game ends), counts active
+players only (spectators excluded), names only players who answered correctly,
+and returns counts for right, wrong and unanswered. Until it is applied, the
+review screen simply omits the results block; nothing else breaks.
+Run `supabase/tests/0026_question_results.sql` only on disposable local
+Supabase; fixtures roll back. The E2E job replays every migration and runs it.
+

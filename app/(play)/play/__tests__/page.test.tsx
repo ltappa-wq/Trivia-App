@@ -12,7 +12,7 @@ vi.mock("@/lib/realtime/hooks", () => ({
   useRoomState: () => ({ state: mocks.state, loading: false, offset: 0 }),
   useQuestionCountdown: () => 5000, useIsGetReady: () => false,
 }));
-vi.mock("@/lib/realtime/channel", () => ({ revealAnswer: vi.fn(async () => null) }));
+vi.mock("@/lib/realtime/channel", () => ({ revealAnswer: vi.fn(async () => null), questionResults: vi.fn(async () => null) }));
 vi.mock("@/lib/supabase/browser", () => ({ getBrowserClient: () => ({ rpc: mocks.progress }) }));
 vi.mock("@/app/actions/challenge", () => ({ challenge: mocks.challenge }));
 vi.mock("@/app/actions/submitAnswer", () => ({ submitAnswer: vi.fn() }));
@@ -49,5 +49,19 @@ describe("reload dispute", () => {
     rerender(<PlayPage />);
     await screen.findByText("1 of 2 answered");
     expect(screen.queryByText("My answer was wrongly marked")).toBeNull();
+  });
+});
+
+describe("question first on a phone", () => {
+  it("puts the question above answer progress, with a compact header and the question counter", async () => {
+    mocks.state = state();
+    mocks.state.my_answer = null;
+    const { container } = render(<PlayPage />);
+    const prompt = await screen.findByRole("heading", { name: "Capital?" });
+    const progress = await screen.findByText("1 of 2 answered");
+    // The prompt comes before answer progress in document order.
+    expect(prompt.compareDocumentPosition(progress) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(container.querySelector("header.play-header--compact")).toBeTruthy();
+    expect(screen.getByText("Question 1 of 5")).toBeTruthy();
   });
 });
