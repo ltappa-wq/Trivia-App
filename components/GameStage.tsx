@@ -129,6 +129,10 @@ function GameStageContent({
           reveal={reveal}
           distribution={distribution}
           results={results ?? null}
+          // Players see their own pick against the options; the host already
+          // sees the room's distribution, and spectators had no pick.
+          showMyPick={!isHost && playerToken !== null && !spectating}
+          myAnswer={myAnswer ?? null}
           isHost={isHost}
           // A spectator has no stake in this question and nothing to dispute.
           canChallenge={playerToken !== null && !spectating}
@@ -169,6 +173,7 @@ function GameStageContent({
           challengeError={challengeError}
           showAnswerDispute={showAnswerDispute}
           onChallenge={onChallenge}
+          collapsed
         />
       )}
       {controls}

@@ -129,6 +129,14 @@ Live, Kahoot-style multiplayer trivia for a large group or a small group of frie
 - [x] Every live phase shows **Question X of Y** to the host and every player.
 - [x] On a phone, the live question sits at the top of the player screen (compact identity row above it; the page returns to the top for each new question).
 - [x] End-of-game feedback emails include the sender's username, looked up server-side from their own token ("Host" for a host who didn't play).
+- [x] Player review lists every option with the correct one and the player's own pick marked (typed answers show the player's answer). The host keeps the distribution view.
+- [x] On phones the player view shows a slim timer bar instead of the ring, so answer buttons fit on screen. Host and TV keep the ring.
+- [x] Player leaderboard shows the top five plus the player's own row pinned beneath, with a "Show all" toggle.
+- [x] During a live question, challenge controls sit behind a small "Problem with this question?" disclosure; in review they stay in the open.
+- [x] After locking in, the player sees their pick and a note that the answer appears once everyone answers or time runs out.
+- [x] Typed answers: the phone keyboard's action key reads Send; typing while the question heading has focus moves into the answer box. (No forced auto-focus: phones only open the keyboard on a tap, and focus starts on the question for screen readers.)
+- [x] The player lobby shows how many players have joined and who they are.
+- [x] End screen order: result and placement, then share / play again / new game, then podium and standings, then recap, feedback and tip jar.
 - [x] R23: After the answer reveal, everyone sees a one-sentence “Did you know?” explanation (at most 25 words). Missing/invalid explanations are omitted without blocking generation. Explanations are hidden for corrected or voided questions because the original fact may be misleading, even without mentioning the old answer.
 - [x] Host advances with **Next question** or **Finish game** on the last question.
 - [x] Open challenges **block** advancing until adjudicated.
@@ -137,7 +145,7 @@ Live, Kahoot-style multiplayer trivia for a large group or a small group of frie
 
 ## 6. Challenges & fairness
 
-- [x] Active (non-spectator) players can **Challenge this question** during live play and **during review** (prominent control).
+- [x] Active (non-spectator) players can **Challenge this question** during live play (behind a "Problem with this question?" disclosure) and **during review** (prominent control).
 - [x] Players marked wrong can raise **My answer was wrongly marked** (when they have a submission).
 - [x] A challenge **pauses** the game for everyone.
 - [x] Host sees open challenges (with answer keys for adjudication) and can **Uphold** or **Reject**.

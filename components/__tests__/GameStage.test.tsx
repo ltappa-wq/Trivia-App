@@ -188,9 +188,22 @@ describe("review phase (U6, R5)", () => {
   it("reveals the correct answer to both roles", () => {
     for (const role of [asHostOnly, {}]) {
       render(<GameStage {...props({ ...role, phase: reviewing, reveal })} />);
-      expect(screen.getByText(/Paris/)).toBeTruthy();
+      // Players also see Paris in their own pick-vs-correct list, so scope to the reveal.
+      expect(screen.getByText("Correct answer:").closest("p")!.textContent).toContain("Paris");
       cleanup();
     }
+  });
+
+  it("shows players their pick against the options; the host-only screen keeps the distribution", () => {
+    const myAnswer = { raw_answer: "1", is_correct: false, points: 0, streak: 0 };
+    render(<GameStage {...props({ phase: reviewing, reveal, myAnswer })} />);
+    expect(screen.getByRole("list", { name: "Answer options" }).textContent).toContain("Your pick");
+    cleanup();
+    render(<GameStage {...props({ ...asHostOnly, phase: reviewing, reveal, myAnswer })} />);
+    expect(screen.queryByRole("list", { name: "Answer options" })).toBeNull();
+    cleanup();
+    render(<GameStage {...props({ phase: reviewing, reveal, myAnswer: null, spectating: true })} />);
+    expect(screen.queryByRole("list", { name: "Answer options" })).toBeNull();
   });
 
   it("renders the answer distribution for the host only", () => {

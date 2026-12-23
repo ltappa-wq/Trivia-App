@@ -40,6 +40,8 @@ test("host + two players: lobby, sync, challenge/adjudicate, results", async ({ 
   await expect(ada.getByText(/✓ Correct/i)).toBeVisible();
 
   // U8: Bob challenges -> game pauses for everyone; host gets the panel.
+  // During a live question the challenge controls sit behind a disclosure.
+  await bob.getByText("Problem with this question?").click();
   await bob.getByRole("button", { name: "Challenge this question" }).click();
   await expect(ada.getByText(/Paused for review/i)).toBeVisible();
   await expect(host.getByRole("heading", { name: /Paused/i })).toBeVisible();

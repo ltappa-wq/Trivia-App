@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { AnswerPanel } from "../AnswerPanel";
 import type { ClientQuestion } from "@/lib/db/types";
 
@@ -89,4 +89,28 @@ it("renders exactly two named binary tile buttons and restores their labels", ()
   expect(screen.getByRole("button", { name: "B, diamond: False" })).toBeTruthy();
   rerender(<AnswerPanel token="p" question={binary} currentIndex={0} timeUp={false} myAnswer={{ raw_answer: "1", is_correct: true, points: 800, streak: 1 }} />);
   expect(screen.getByText(/Your answer: False/)).toBeTruthy();
+});
+
+describe("locked-in screen and typed answers", () => {
+  it("shows the pick and a waiting note right after submitting on this device", async () => {
+    const { submitAnswer } = await import("@/app/actions/submitAnswer");
+    vi.mocked(submitAnswer).mockResolvedValueOnce({ correct: false, points: 0, streak: 0 } as never);
+    render(<AnswerPanel token="player" question={question} currentIndex={0} timeUp={false} />);
+    fireEvent.click(screen.getByRole("button", { name: /Rome/ }));
+    expect(await screen.findByText("Your answer: Rome")).toBeTruthy();
+    expect(screen.getByText(/Hang tight/)).toBeTruthy();
+  });
+
+  it("uses the Send key and moves typing from the question heading into the box", () => {
+    render(<>
+      <h2 tabIndex={-1} data-question-heading>Q</h2>
+      <AnswerPanel token="player" question={{ ...question, mode: "type_answer", options: null }} currentIndex={0} timeUp={false} />
+    </>);
+    const box = screen.getByLabelText("Your answer") as HTMLInputElement;
+    expect(box.getAttribute("enterkeyhint")).toBe("send");
+    const heading = screen.getByRole("heading");
+    heading.focus();
+    fireEvent.keyDown(heading, { key: "z" });
+    expect(document.activeElement).toBe(box);
+  });
 });

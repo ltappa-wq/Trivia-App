@@ -396,8 +396,11 @@ p[aria-label*="seconds remaining"] {
 }
 
 /* Ring variant (conic-gradient progress). --pct + --ring-color set inline. */
-.countdown-ring {
+/* --pct is set inline on the .countdown wrapper and inherited by both visuals. */
+.countdown {
   --pct: 100;
+}
+.countdown-ring {
   --ring-color: var(--accent);
   display: grid;
   place-items: center;
@@ -1542,3 +1545,140 @@ fieldset label.is-disabled {
     padding-top: 0.85rem;
   }
 }
+
+/* --- Slim countdown bar (player view on phones) -------------------------- */
+.countdown-bar {
+  display: none;
+  position: relative;
+  align-items: center;
+  height: 1.6rem;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+.countdown-bar__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--pct) * 1%);
+  background: var(--accent);
+  border-radius: inherit;
+  transition: width 0.25s linear;
+}
+.countdown.is-urgent .countdown-bar__fill { background: var(--danger); }
+.countdown-bar__label {
+  position: relative;
+  margin-left: auto;
+  padding: 0 0.65rem;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 600px) {
+  .play-view .countdown-ring { display: none; }
+  .play-view .countdown-bar { display: flex; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .countdown-bar__fill { transition: none; }
+}
+
+/* --- Challenge controls tucked away during a live question --------------- */
+.challenge-disclosure > summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.9rem;
+  padding: 0.35rem 0;
+  width: fit-content;
+}
+.challenge-disclosure > summary:focus-visible {
+  outline: 3px solid var(--accent-strong);
+  outline-offset: 3px;
+}
+.challenge-disclosure .challenge-actions { margin-top: 0.5rem; }
+
+/* --- Locked-in screen ---------------------------------------------------- */
+.locked-in { display: grid; gap: 0.4rem; }
+.locked-in p { margin: 0; }
+.locked-in__pick { font-weight: 600; }
+.locked-in__wait { color: var(--muted); font-size: 0.95rem; }
+
+/* --- Your pick vs the correct answer (player review) --------------------- */
+.answer-breakdown__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+.answer-breakdown__option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.85rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.answer-breakdown__option.is-correct {
+  background: var(--success-soft);
+  border-color: var(--success-strong);
+}
+.answer-breakdown__option.is-pick--wrong {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+}
+.answer-breakdown__text { flex: 1 1 auto; }
+.answer-breakdown__tag {
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.answer-breakdown__tag--correct { color: var(--success-strong); }
+.answer-breakdown__typed { margin: 0; font-weight: 600; }
+
+/* --- Player leaderboard: top five plus you ------------------------------- */
+.player-leaderboard ol { margin: 0; }
+.player-leaderboard li.is-you { font-weight: 700; }
+.player-leaderboard__me {
+  margin-top: 0.35rem !important;
+  padding-top: 0.35rem;
+  border-top: 1px dashed var(--border);
+}
+.player-leaderboard__toggle { margin-top: 0.5rem; }
+
+/* --- Player lobby roster -------------------------------------------------- */
+.lobby-roster__count { color: var(--muted); margin: 0 0 0.5rem; }
+.lobby-roster {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.lobby-roster li {
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.lobby-roster li.is-you {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+/* --- End screen: next actions grouped near the top ------------------------ */
+.game-over__actions {
+  display: grid;
+  gap: 0.5rem;
+  margin-block: 1rem;
+}
+.game-over__actions .share-result,
+.game-over__actions .game-over__cta,
+.game-over__actions section { margin: 0; }
+
