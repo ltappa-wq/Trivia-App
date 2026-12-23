@@ -32,6 +32,7 @@ import {
   answerDistribution,
   listCategorySuggestions,
   listOpenChallenges,
+  questionResults,
   revealAnswer,
 } from "@/lib/realtime/channel";
 import { aggregateSuggestions, type AggregatedSuggestion } from "@/lib/suggestions";
@@ -60,6 +61,7 @@ import type { ChallengeKind } from "@/lib/challenge";
 import type {
   AnswerDistribution as AnswerDistributionData,
   OpenChallenge,
+  QuestionResults as QuestionResultsData,
   RevealedAnswer,
 } from "@/lib/db/types";
 
@@ -111,6 +113,7 @@ function HostView() {
   const [challenges, setChallenges] = useScopedState<OpenChallenge[]>(challengeScope, []);
   const [reveal, setReveal] = useScopedState<RevealedAnswer | null>(reviewScope, null);
   const [dist, setDist] = useScopedState<AnswerDistributionData | null>(reviewScope, null);
+  const [results, setResults] = useScopedState<QuestionResultsData | null>(reviewScope, null);
   const [copied, setCopied] = useState(false);
   const origin = useSyncExternalStore(subscribeOrigin, readOrigin, () => "");
   const joinUrl = origin && game?.code ? `${origin}/join?code=${game.code}` : "";
@@ -189,10 +192,17 @@ function HostView() {
         if (active) setDist(d);
       })
       .catch(() => {});
+    // Who got it right + right/wrong counts. Needs migration 0026; until then
+    // the RPC fails and the review simply shows no results block.
+    questionResults(token)
+      .then((r) => {
+        if (active) setResults(r);
+      })
+      .catch(() => {});
     return () => {
       active = false;
     };
-  }, [token, game?.reviewing, game?.current_index, setReveal, setDist]);
+  }, [token, game?.reviewing, game?.current_index, setReveal, setDist, setResults]);
 
   async function rule(challengeId: string, ruling: Ruling) {
     if (!token) return;
@@ -357,9 +367,13 @@ function HostView() {
         <p>
           {game.status === "lobby"
             ? "Waiting to start"
-            : getReady
-              ? `Get ready — Question ${formatNumber(game.current_index + 1)} of ${formatNumber(game.question_count)}`
-              : `Question ${formatNumber(game.current_index + 1)} of ${formatNumber(game.question_count)}`}
+            : ended
+              ? "Game over"
+              // The live stage below shows "Question X of Y" to every role, so
+              // the header only states the room's status.
+              : getReady
+                ? "Get ready"
+                : "Game in progress"}
         </p>
         {phase.phase !== "ended" && <SoundToggle />}
         <DisplayLink key={token} code={code} token={token!} />
@@ -484,6 +498,7 @@ function HostView() {
         phase={phase}
         question={question}
         currentIndex={game.current_index}
+        questionCount={game.question_count}
         revealAt={game.reveal_at}
         offset={offset}
         remaining={remaining}
@@ -495,6 +510,7 @@ function HostView() {
         playerToken={cred.playerToken ?? null}
         reveal={reveal}
         distribution={dist}
+        results={results?.index === game.current_index ? results : null}
         challenging={challenging}
         challengeError={challengeError}
         showAnswerDispute={false}

@@ -1437,3 +1437,108 @@ fieldset label.is-disabled {
 }
 .tip-jar__links a:hover { background: var(--accent-soft); }
 .tip-jar__links a:focus-visible { outline: 3px solid var(--accent-strong); outline-offset: 3px; }
+
+/* --- Question counter, review question and per-question results --------- */
+.question-progress {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.review-question {
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.review-question__label {
+  margin: 0 0 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.review-question__prompt {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(1.05rem, 2.6vw, 1.3rem);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.question-results {
+  display: grid;
+  gap: 0.5rem;
+}
+.question-results__counts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.question-results__count {
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.question-results__count--right {
+  background: var(--success-soft);
+  color: var(--success-strong);
+  border-color: transparent;
+}
+.question-results__count--wrong {
+  background: var(--danger-soft);
+  border-color: transparent;
+}
+.question-results__names { margin: 0; }
+.question-results__label { font-weight: 600; }
+/* The host view enlarges every section list item; keep the pills compact. */
+.host-view section .question-results__counts li {
+  font-size: 1rem;
+  padding: 0.35rem 0.85rem;
+}
+
+/* --- Player view: question first on a phone ------------------------------ */
+/* While a question is live the identity header collapses to one thin row, so
+   the prompt sits at the very top of the screen without scrolling. */
+.play-header--compact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.5rem;
+}
+.play-header--compact h1 {
+  font-size: 1rem;
+  margin: 0;
+  letter-spacing: 0;
+}
+.play-header--compact p {
+  margin: 0;
+  font-size: 0.85rem;
+}
+.play-header--compact .sound-toggle {
+  margin-block: 0;
+  margin-left: auto;
+  min-height: 36px;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.8rem;
+}
+.play-view--live .stage { margin-top: 0; }
+
+@media (max-width: 600px) {
+  main.play-view--live {
+    margin-top: 0.5rem;
+    padding-top: 0.85rem;
+  }
+}

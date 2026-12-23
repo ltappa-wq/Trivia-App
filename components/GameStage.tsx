@@ -17,6 +17,7 @@ import { GetReady } from "@/components/GetReady";
 import { ChallengeActions } from "@/components/ChallengeActions";
 import { QuestionStage } from "@/components/QuestionStage";
 import { ReviewStage } from "@/components/ReviewStage";
+import { formatNumber } from "@/lib/formatScore";
 import type { GamePhase } from "@/lib/gamePhase";
 import type { ChallengeKind } from "@/lib/challenge";
 import type { SubmitResult } from "@/app/actions/submitAnswer";
@@ -24,6 +25,7 @@ import type {
   AnswerDistribution as AnswerDistributionData,
   MyAnswer,
   ClientQuestion,
+  QuestionResults as QuestionResultsData,
   RevealedAnswer,
 } from "@/lib/db/types";
 
@@ -33,6 +35,8 @@ export interface GameStageProps {
   phase: GamePhase;
   question: ClientQuestion | null;
   currentIndex: number;
+  /** Total questions in the game, for the "Question X of Y" label every role sees. */
+  questionCount?: number;
   revealAt: string | null;
   /** Clock offset (serverNow - clientNow) for the server-anchored 3-2-1. */
   offset: number;
@@ -43,6 +47,8 @@ export interface GameStageProps {
   myAnswer?: MyAnswer | null;
   reveal: RevealedAnswer | null;
   distribution: AnswerDistributionData | null;
+  /** Review-phase right/wrong results for the current question (both roles). */
+  results?: QuestionResultsData | null;
   challenging: boolean;
   challengeError: string | null;
   showAnswerDispute: boolean;
@@ -72,6 +78,7 @@ function GameStageContent({
   doublePoints,
   question,
   currentIndex,
+  questionCount,
   revealAt,
   offset,
   remaining,
@@ -81,6 +88,7 @@ function GameStageContent({
   myAnswer,
   reveal,
   distribution,
+  results,
   challenging,
   challengeError,
   showAnswerDispute,
@@ -96,6 +104,7 @@ function GameStageContent({
     if (!revealAt) return null;
     return (
       <section className="stage">
+        <QuestionProgress currentIndex={currentIndex} questionCount={questionCount} />
         <GetReady revealAt={revealAt} offset={offset} doublePoints={doublePoints} />
       </section>
     );
@@ -108,11 +117,18 @@ function GameStageContent({
   if (phase.phase === "review") {
     return (
       <section className="stage stage--review">
+        <QuestionProgress currentIndex={currentIndex} questionCount={questionCount} />
         <h2 tabIndex={-1}>Question review</h2>
+        {/* Keep the question on screen while its answer is revealed. */}
+        <div className="review-question">
+          <p className="review-question__label">The question</p>
+          <p className="review-question__prompt">{question.prompt}</p>
+        </div>
         <ReviewStage
           voided={phase.voided}
           reveal={reveal}
           distribution={distribution}
+          results={results ?? null}
           isHost={isHost}
           // A spectator has no stake in this question and nothing to dispute.
           canChallenge={playerToken !== null && !spectating}
@@ -133,6 +149,7 @@ function GameStageContent({
 
   return (
     <section className="stage">
+      <QuestionProgress currentIndex={currentIndex} questionCount={questionCount} />
       <QuestionStage
         question={question}
         timerMs={timerMs}
@@ -156,5 +173,15 @@ function GameStageContent({
       )}
       {controls}
     </section>
+  );
+}
+
+/** "Question 3 of 10", shown above every live phase for host and players alike. */
+function QuestionProgress({ currentIndex, questionCount }: { currentIndex: number; questionCount?: number }) {
+  if (currentIndex < 0 || !questionCount) return null;
+  return (
+    <p className="question-progress">
+      Question {formatNumber(currentIndex + 1)} of {formatNumber(questionCount)}
+    </p>
   );
 }

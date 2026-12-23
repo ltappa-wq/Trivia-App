@@ -12,6 +12,7 @@ import type {
   AnswerDistribution,
   HydratedState,
   OpenChallenge,
+  QuestionResults as QuestionResultsData,
   RevealedAnswer,
 } from "@/lib/db/types";
 import type { SuggestionRow } from "@/lib/suggestions";
@@ -76,6 +77,22 @@ export async function answerDistribution(
   });
   if (error) throw new Error(error.message);
   return (data as AnswerDistribution | null) ?? null;
+}
+
+/**
+ * Who answered the current question correctly, plus right / wrong / unanswered
+ * counts. Gated like answerDistribution: null until the room is reviewing or the
+ * game has ended. Readable with any participant token. The RPC arrives in
+ * migration 0026, so callers treat a failure as "no results to show".
+ */
+export async function questionResults(
+  token: string,
+): Promise<QuestionResultsData | null> {
+  const { data, error } = await getBrowserClient().rpc("question_results", {
+    p_token: token,
+  });
+  if (error) throw new Error(error.message);
+  return (data as QuestionResultsData | null) ?? null;
 }
 
 export type RoomHandlers = Partial<

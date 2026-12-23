@@ -19,7 +19,7 @@ describe("R21 SQL role audit across every latest resolve_token caller", () => {
   it("has an explicit audit entry for every resolver consumer (new callers fail closed in this audit)", () => {
     expect([...definitions].filter(([, body]) => body.includes("public.resolve_token(p_token)")).map(([name]) => name).sort()).toEqual([
       "answer_distribution", "answer_progress", "auto_advance_question", "close_question", "game_recap", "hydrate_game_state",
-      "list_category_suggestions", "list_open_challenges", "reveal_answer", "set_review_auto_advance",
+      "list_category_suggestions", "list_open_challenges", "question_results", "reveal_answer", "set_review_auto_advance",
     ]);
   });
   for (const name of ["close_question", "auto_advance_question"]) it(`${name} rejects display and unknown roles before any mutation`, () => {
@@ -40,7 +40,8 @@ describe("R21 SQL role audit across every latest resolve_token caller", () => {
       expect(definitions.get(name)).toContain("v_role is distinct from 'host'");
   });
   it("keeps every answer key phase-gated and progress identities host-only", () => {
-    for (const name of ["reveal_answer", "answer_distribution"]) {
+    // question_results names only correct answerers, so it is gated like the answer key.
+    for (const name of ["reveal_answer", "answer_distribution", "question_results"]) {
       expect(definitions.get(name)).toContain("g.reviewing = true or g.status = 'ended'");
       expect(definitions.get(name)).toContain("if v_game_id is null then");
     }

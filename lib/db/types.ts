@@ -186,6 +186,20 @@ export interface AnswerDistribution {
   counts: number[] | null;
 }
 
+// --- Review-phase question results (question_results; gated on reviewing/ended) ---
+
+export interface QuestionResults {
+  index: number;
+  voided: boolean;
+  /** Active (non-spectator) players in the room. */
+  player_count: number;
+  correct_count: number;
+  wrong_count: number;
+  unanswered_count: number;
+  /** Usernames of players who answered correctly, fastest first. */
+  correct_players: string[];
+}
+
 // --- Host adjudication view (list_open_challenges; host-only, includes keys) ---
 
 export interface OpenChallenge {

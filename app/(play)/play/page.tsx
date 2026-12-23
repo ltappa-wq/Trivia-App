@@ -19,7 +19,7 @@ import { useScopedState } from "@/lib/useScopedState";
 import { challenge } from "@/app/actions/challenge";
 import type { SubmitResult } from "@/app/actions/submitAnswer";
 import { usePlayerCredential } from "@/lib/usePlayerCredential";
-import { revealAnswer } from "@/lib/realtime/channel";
+import { questionResults, revealAnswer } from "@/lib/realtime/channel";
 import { useIsGetReady, useQuestionCountdown, useRoomState } from "@/lib/realtime/hooks";
 import { answerTimerMs, questionMultiplier } from "@/lib/gameConfig";
 import { useAutoAdvance } from "@/lib/realtime/useAutoAdvance";
@@ -34,7 +34,7 @@ import { GameFeedback, SoundToggle } from "@/components/GameFeedback";
 import { RoundRecap, useRoundSnapshot } from "@/components/RoundRecap";
 import { GameStage } from "@/components/GameStage";
 import type { ChallengeKind } from "@/lib/challenge";
-import type { RevealedAnswer } from "@/lib/db/types";
+import type { QuestionResults as QuestionResultsData, RevealedAnswer } from "@/lib/db/types";
 
 function PlayView() {
   const params = useSearchParams();
@@ -48,7 +48,9 @@ function PlayView() {
   const [result, setResult] = useScopedState<SubmitResult | null>(`${token}:${game?.current_index}`, null);
   const [challengeError, setChallengeError] = useState<string | null>(null);
   const [challenging, setChallenging] = useState(false);
-  const [reveal, setReveal] = useScopedState<RevealedAnswer | null>(`${token}:${game?.current_index}:${game?.reviewing}`, null);
+  const reviewScope = `${token}:${game?.current_index}:${game?.reviewing}`;
+  const [reveal, setReveal] = useScopedState<RevealedAnswer | null>(reviewScope, null);
+  const [results, setResults] = useScopedState<QuestionResultsData | null>(reviewScope, null);
   const remaining = useQuestionCountdown(game, offset, state?.current_question);
   useAutoAdvance(code, token, game, offset);
   useAutoClose(code, token, game, offset, false, state?.current_question);
@@ -79,10 +81,17 @@ function PlayView() {
         if (active) setReveal(r);
       })
       .catch(() => {});
+    // Who got it right + right/wrong counts (migration 0026). A failure just
+    // leaves the results block out of the review.
+    questionResults(token)
+      .then((r) => {
+        if (active) setResults(r);
+      })
+      .catch(() => {});
     return () => {
       active = false;
     };
-  }, [token, reviewing, currentIndex, setReveal]);
+  }, [token, reviewing, currentIndex, setReveal, setResults]);
 
   async function raiseChallenge(type: ChallengeKind) {
     if (!token) return;
@@ -99,6 +108,20 @@ function PlayView() {
 
   const experiencePhase = game ? derivePhase(game, state?.current_question ?? null, offset).phase : "lobby";
   const roundBaseline = useRoundSnapshot(state, experiencePhase);
+
+  // Phone-first: when a new question (or its 3-2-1) appears, bring the page
+  // back to the top so the prompt is the first thing on screen, even if the
+  // player had scrolled down to the leaderboard during the last review.
+  const questionOnScreen = experiencePhase === "get_ready" || experiencePhase === "question";
+  useEffect(() => {
+    if (questionOnScreen && typeof window !== "undefined" && typeof window.scrollTo === "function") {
+      try {
+        window.scrollTo({ top: 0, left: 0, behavior: "instant" as ScrollBehavior });
+      } catch {
+        /* jsdom and older browsers: scrolling is best-effort */
+      }
+    }
+  }, [questionOnScreen, currentIndex]);
 
   if (!credentialReady) return <main aria-busy="true"><p>Loading…</p></main>;
   if (!cred) {
@@ -118,10 +141,13 @@ function PlayView() {
   const phase = derivePhase(game, question, offset);
   const started = phase.phase !== "lobby";
   const leaderboard = state?.leaderboard ?? [];
+  // While a question is live the identity header shrinks to one thin row so the
+  // question sits at the very top of a phone screen.
+  const live = started && phase.phase !== "ended";
 
   return (
-    <main>
-      <header>
+    <main className={live ? "play-view play-view--live" : "play-view"}>
+      <header className={live ? "play-header play-header--compact" : "play-header"}>
         <h1 tabIndex={-1}>{cred.username}</h1>
         <p>Room {game.code}</p>
         {phase.phase !== "ended" && <SoundToggle />}
@@ -147,14 +173,13 @@ function PlayView() {
         </div>
       )}
 
-      {phase.phase === "question" && <AnswerProgress state={state} token={token} />}
-
       <GameStage
         timerMs={answerTimerMs(game, question)}
         doublePoints={questionMultiplier(game) === 2}
         phase={phase}
         question={question}
         currentIndex={game.current_index}
+        questionCount={game.question_count}
         revealAt={game.reveal_at}
         offset={offset}
         remaining={remaining}
@@ -164,12 +189,16 @@ function PlayView() {
         playerToken={cred.token}
         reveal={reveal}
         distribution={null}
+        results={results?.index === game.current_index ? results : null}
         challenging={challenging}
         challengeError={challengeError}
         showAnswerDispute={markedWrong}
         onChallenge={(t) => void raiseChallenge(t)}
         onResult={setResult}
       />
+
+      {/* Below the stage, so it never pushes the question down. */}
+      {phase.phase === "question" && <AnswerProgress state={state} token={token} />}
 
       {phase.phase === "review" && state && <RoundRecap state={state} baseline={roundBaseline} />}
 
