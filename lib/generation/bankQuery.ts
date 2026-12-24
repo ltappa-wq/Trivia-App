@@ -10,24 +10,32 @@
 // So: filter to the categories actually in play, order deterministically, and
 // carry an explicit limit we chose rather than one the transport picked for us.
 //
+import type { QuestionMode } from "@/lib/db/types";
+import { normalizedAnswerKey } from "./answerKey";
+import { normalizePrompt } from "./dedup";
+
 // No "server-only" import here on purpose — the client is injected, which keeps
 // the whole module unit-testable without a live Supabase project.
 
 /**
- * Row ceiling for a single bank read. Sized well above any realistic
- * per-category volume: at ~100 questions per game, this is thousands of games
- * deep in the *same* categories before it can bind. It exists to make the bound
- * ours and visible, not to be reached — if it ever is, the log line below says
- * so explicitly rather than degrading in silence.
+ * Row ceiling for the whole bank read. Every category is read (a repeat is a
+ * repeat whatever category it was first asked under), so this is sized for the
+ * whole bank: at ~20 questions per game it is hundreds of games deep. If it ever
+ * binds, the log line below says so explicitly rather than degrading in silence.
  */
-export const BANK_QUERY_LIMIT = 2000;
+export const BANK_QUERY_LIMIT = 10_000;
+
+/**
+ * Rows per request. Supabase caps a single response (1,000 rows by default),
+ * so the read pages explicitly instead of trusting one request to return
+ * everything asked for.
+ */
+export const BANK_PAGE_SIZE = 1000;
 
 /**
  * How many banked prompts are handed to the model as an avoid-list. The cap is
- * a prompt-budget constraint, not a correctness one — the real dedup gate is the
- * answer anchor in U4, which sees every fetched row. Previously this was the
- * first 40 rows of an unordered whole-table read, so it frequently listed
- * prompts from categories the game wasn't even about.
+ * a prompt-budget constraint, not a correctness one: the real dedup gates see
+ * every fetched row. Questions from the categories in play go first.
  */
 export const MODEL_AVOID_PROMPT_CAP = 40;
 
@@ -48,6 +56,8 @@ export interface BankEntry {
   answer_norm: string | null;
   /** The fact the question tests (migration 0028); null on older rows. */
   fact_key?: string | null;
+  /** Categories the question was banked under; used only to order the avoid-lists. */
+  categories?: readonly string[] | null;
 }
 
 export interface BankExclusions {
@@ -78,30 +88,27 @@ export interface BankReadResult {
   failed: boolean;
 }
 
+type BankPage = PromiseLike<{ data: BankEntry[] | null; error: { message: string } | null }>;
+interface BankOrdered {
+  order(column: string, options: { ascending: boolean }): BankOrdered;
+  range(from: number, to: number): BankPage;
+}
+
 /** The slice of the Supabase query builder this module uses. Injectable for tests. */
 export interface BankQueryClient {
   from(table: string): {
     select(columns: string): {
-      overlaps(
-        column: string,
-        values: readonly string[],
-      ): {
-        order(
-          column: string,
-          options: { ascending: boolean },
-        ): {
-          limit(count: number): PromiseLike<{
-            data: BankEntry[] | null;
-            error: { message: string } | null;
-          }>;
-        };
-      };
+      order(column: string, options: { ascending: boolean }): BankOrdered;
     };
   };
 }
 
 /**
- * Read the banked questions relevant to `categories`.
+ * Read the banked questions, every category, most recent first.
+ *
+ * Every category on purpose: a question first asked under "Geography" is just
+ * as much a repeat in a "World Capitals" game, and scoping the read to the
+ * categories in play let exactly that kind of repeat through.
  *
  * Best-effort by design: a bank read failure logs and returns empty rather than
  * blocking a game the host is waiting on. The log distinguishes a failure from
@@ -110,59 +117,59 @@ export interface BankQueryClient {
  */
 export async function fetchBankEntries(
   client: BankQueryClient,
-  categories: readonly string[],
-  options: { limit?: number; log?: (message: string) => void } = {},
+  options: { limit?: number; pageSize?: number; log?: (message: string) => void } = {},
 ): Promise<BankReadResult> {
   const limit = options.limit ?? BANK_QUERY_LIMIT;
+  const pageSize = Math.max(1, Math.min(options.pageSize ?? BANK_PAGE_SIZE, limit));
   const log = options.log ?? ((m: string) => console.error(m));
 
-  // No categories means nothing to scope to; an unscoped read is the exact
-  // failure mode this unit exists to remove, so read nothing instead.
-  if (categories.length === 0) {
-    log("[generate] question_bank read skipped: no categories in play");
-    return { entries: [], failed: false };
-  }
-
-  const read = (columns: string) => client
+  // Deterministic order (newest first, id as tie-break) so pages never overlap
+  // or skip, and if the limit ever binds it keeps the most recent questions.
+  const page = (columns: string, from: number) => client
     .from("question_bank")
     .select(columns)
-    // Postgres array overlap: rows sharing at least one category with this game.
-    .overlaps("categories", categories)
-    // Deterministic and meaningful: if the limit ever binds, it keeps the most
-    // recently banked questions — the ones a repeat would be most noticed on.
     .order("created_at", { ascending: false })
-    .limit(limit);
-  let { data, error } = await read("prompt, prompt_norm, answer_norm, fact_key");
-  // Before migration 0028 the fact column doesn't exist; keep the older dedup
-  // working rather than losing the whole bank read.
-  if (error && /fact_key/.test(error.message)) {
-    ({ data, error } = await read("prompt, prompt_norm, answer_norm"));
+    .order("id", { ascending: true })
+    .range(from, Math.min(from + pageSize, limit) - 1);
+
+  let columns = "prompt, prompt_norm, answer_norm, categories, fact_key";
+  const entries: BankEntry[] = [];
+  while (entries.length < limit) {
+    let { data, error } = await page(columns, entries.length);
+    // Before migration 0028 the fact column doesn't exist; keep the older dedup
+    // working rather than losing the whole bank read.
+    if (error && columns.includes("fact_key") && /fact_key/.test(error.message)) {
+      columns = "prompt, prompt_norm, answer_norm, categories";
+      ({ data, error } = await page(columns, entries.length));
+    }
+    if (error) {
+      log(`[generate] question_bank read FAILED; dedup disabled for this game: ${error.message}`);
+      return { entries: [], failed: true };
+    }
+    const rows = data ?? [];
+    entries.push(...rows);
+    if (rows.length < Math.min(pageSize, limit - (entries.length - rows.length))) break;
   }
 
-  if (error) {
-    log(`[generate] question_bank read FAILED; dedup disabled for this game: ${error.message}`);
-    return { entries: [], failed: true };
-  }
-
-  const entries = data ?? [];
   if (entries.length >= limit) {
-    log(
-      `[generate] question_bank read hit the ${limit}-row limit for categories ` +
-        `[${categories.join(", ")}]; exclusion set is bounded, consider raising BANK_QUERY_LIMIT`,
-    );
+    log(`[generate] question_bank read hit the ${limit}-row limit; exclusion set is bounded, consider raising BANK_QUERY_LIMIT`);
   }
-  return { entries, failed: false };
+  return { entries: entries.slice(0, limit), failed: false };
 }
 
 /**
- * Shape fetched rows into the three lookups generation needs. Pure — the
- * category scoping and bounding already happened at the query.
+ * Shape fetched rows into the lookups generation needs. Pure.
+ *
+ * The duplicate gates (exact prompt, answer anchor, fact labels) see every row,
+ * whatever its category. Only the model's avoid-lists are capped, and they put
+ * reported repeats first, then questions from the categories in play.
  */
 export function buildBankExclusions(
   entries: readonly BankEntry[],
   avoidPromptCap: number = MODEL_AVOID_PROMPT_CAP,
   flagged: readonly BankEntry[] = [],
   avoidFactCap: number = MODEL_AVOID_FACT_CAP,
+  options: { categories?: readonly string[] } = {},
 ): BankExclusions {
   const seen = new Set<string>();
   const promptsByAnswer = new Map<string, string[]>();
@@ -170,34 +177,49 @@ export function buildBankExclusions(
   const facts: string[] = [];
   const avoidFacts: string[] = [];
   const factSet = new Set<string>();
-  const addFact = (fact: string | null | undefined) => {
-    if (!fact || factSet.has(fact)) return;
-    factSet.add(fact);
-    facts.push(fact);
-    if (avoidFacts.length < avoidFactCap) avoidFacts.push(fact);
+  const addFact = (fact: string | null | undefined, toAvoid: boolean) => {
+    if (!fact) return;
+    if (!factSet.has(fact)) { factSet.add(fact); facts.push(fact); }
+    if (toAvoid && avoidFacts.length < avoidFactCap && !avoidFacts.includes(fact)) avoidFacts.push(fact);
+  };
+  const anchor = (entry: BankEntry) => {
+    if (!entry.answer_norm || !entry.prompt_norm) return;
+    const bucket = promptsByAnswer.get(entry.answer_norm);
+    if (!bucket) promptsByAnswer.set(entry.answer_norm, [entry.prompt_norm]);
+    else if (!bucket.includes(entry.prompt_norm)) bucket.push(entry.prompt_norm);
+  };
+  const avoidPrompt = (prompt: string) => {
+    if (avoidPrompts.length < avoidPromptCap && !avoidPrompts.includes(prompt)) avoidPrompts.push(prompt);
   };
 
   // Reported repeats apply to every game, whatever its categories, and lead
-  // the avoid-lists so a cap never drops them.
+  // the avoid-lists so a cap never drops them. They also anchor rewordings:
+  // a new question with the same answer and similar wording is rejected.
   for (const entry of flagged) {
     if (entry.prompt_norm) seen.add(entry.prompt_norm);
-    addFact(entry.fact_key);
-    if (entry.prompt && avoidPrompts.length < avoidPromptCap) avoidPrompts.push(entry.prompt);
+    addFact(entry.fact_key, true);
+    anchor(entry);
+    if (entry.prompt) avoidPrompt(entry.prompt);
   }
 
+  const inPlay = new Set((options.categories ?? []).map((c) => c.toLowerCase()));
+  const isInPlay = (entry: BankEntry) =>
+    inPlay.size === 0 || (entry.categories ?? []).some((c) => inPlay.has(c.toLowerCase()));
+
   for (const entry of entries) {
-    addFact(entry.fact_key);
     if (entry.prompt_norm) seen.add(entry.prompt_norm);
-    // Null answer_norm never anchors — a row we can't key is a row that can't
-    // manufacture a false match. Same for rows with no prompt_norm to compare.
-    if (entry.answer_norm && entry.prompt_norm) {
-      const bucket = promptsByAnswer.get(entry.answer_norm);
-      if (bucket) bucket.push(entry.prompt_norm);
-      else promptsByAnswer.set(entry.answer_norm, [entry.prompt_norm]);
-    }
-    if (entry.prompt && avoidPrompts.length < avoidPromptCap) {
-      avoidPrompts.push(entry.prompt);
-    }
+    // Null answer_norm never anchors: a row we can't key is a row that can't
+    // manufacture a false match.
+    anchor(entry);
+    const relevant = isInPlay(entry);
+    addFact(entry.fact_key, relevant);
+    if (relevant && entry.prompt) avoidPrompt(entry.prompt);
+  }
+  // Leftover avoid-list room goes to the most recent questions from other categories.
+  for (const entry of entries) {
+    if (isInPlay(entry)) continue;
+    addFact(entry.fact_key, true);
+    if (entry.prompt) avoidPrompt(entry.prompt);
   }
 
   return { seen, promptsByAnswer, avoidPrompts, facts, avoidFacts };
@@ -236,4 +258,60 @@ export async function fetchFlaggedEntries(
     return [];
   }
   return data ?? [];
+}
+
+/** The slice of the query builder the reported-questions read uses. Injectable for tests. */
+export interface ReportedQueryClient {
+  from(table: string): {
+    select(columns: string): {
+      order(column: string, options: { ascending: boolean }): {
+        limit(count: number): PromiseLike<{ data: ReportedRow[] | null; error: { message: string } | null }>;
+      };
+    };
+  };
+}
+
+interface ReportedQuestion {
+  prompt: string;
+  mode: QuestionMode;
+  options: string[] | null;
+  correct_option: number | null;
+  accepted_variants: string[] | null;
+}
+interface ReportedRow { questions: ReportedQuestion | ReportedQuestion[] | null }
+
+/**
+ * Questions players reported, read straight from the games they were asked in.
+ *
+ * This does not depend on the report having marked a bank row: older reports
+ * could miss their bank row when its stored wording differed slightly, and a
+ * question that was never banked has no row to mark. Best effort: before
+ * migration 0028, or on any error, this is simply empty.
+ */
+export async function fetchReportedQuestions(
+  client: ReportedQueryClient,
+  options: { limit?: number; log?: (message: string) => void } = {},
+): Promise<BankEntry[]> {
+  const log = options.log ?? ((m: string) => console.error(m));
+  const { data, error } = await client
+    .from("repeat_reports")
+    .select("questions(prompt, mode, options, correct_option, accepted_variants)")
+    .order("created_at", { ascending: false })
+    .limit(options.limit ?? FLAGGED_QUERY_LIMIT);
+  if (error) {
+    log(`[generate] repeat_reports read skipped: ${error.message}`);
+    return [];
+  }
+  const out: BankEntry[] = [];
+  for (const row of data ?? []) {
+    const question = Array.isArray(row.questions) ? row.questions[0] : row.questions;
+    if (!question?.prompt) continue;
+    out.push({
+      prompt: question.prompt,
+      prompt_norm: normalizePrompt(question.prompt),
+      answer_norm: normalizedAnswerKey(question),
+      fact_key: null,
+    });
+  }
+  return out;
 }

@@ -344,5 +344,18 @@
       "repeat_reports.player_id",
       "repeat_reports.created_at"
     ]
+  },
+  "0029_repeat_report_bank.sql": {
+    "functions": [
+      {
+        "signature": "report_question_repeat(text)",
+        "access": "service"
+      },
+      {
+        "signature": "mark_bank_repeat(uuid,text,text)",
+        "access": "service"
+      }
+    ],
+    "columns": []
   }
 }

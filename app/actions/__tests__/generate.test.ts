@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/supabase/server", () => ({ getServiceClient: () => ({ from: mocks.from }) }));
 vi.mock("@/lib/generation/xai", () => ({ generateQuestions: mocks.generate }));
-vi.mock("@/lib/generation/bankQuery", () => ({ fetchBankEntries: mocks.bank, fetchFlaggedEntries: vi.fn(async () => []), buildBankExclusions: vi.fn() }));
+vi.mock("@/lib/generation/bankQuery", () => ({ fetchBankEntries: mocks.bank, fetchFlaggedEntries: vi.fn(async () => []), fetchReportedQuestions: vi.fn(async () => []), buildBankExclusions: vi.fn() }));
 import { generateAndPersistQuestions } from "../generate";
 afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); vi.clearAllMocks(); });
 it("persists deterministic fixtures without a key, provider call, or bank access", async () => {

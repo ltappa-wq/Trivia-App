@@ -68,9 +68,23 @@ export function contentTokens(prompt: string): Set<string> {
  * Symmetric by construction, which matters because nothing guarantees which of
  * a candidate/banked pair is passed first.
  */
+// The bank read covers every category, so a true/false candidate can be
+// compared against thousands of banked prompts; cache their token sets rather
+// than re-normalizing each one per comparison.
+const tokenCache = new Map<string, Set<string>>();
+function cachedTokens(prompt: string): Set<string> {
+  let tokens = tokenCache.get(prompt);
+  if (!tokens) {
+    if (tokenCache.size > 50_000) tokenCache.clear();
+    tokens = contentTokens(prompt);
+    tokenCache.set(prompt, tokens);
+  }
+  return tokens;
+}
+
 export function promptSimilarity(a: string, b: string): number {
-  const tokensA = contentTokens(a);
-  const tokensB = contentTokens(b);
+  const tokensA = cachedTokens(a);
+  const tokensB = cachedTokens(b);
   if (tokensA.size === 0 || tokensB.size === 0) return 0;
 
   let shared = 0;

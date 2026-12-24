@@ -10,7 +10,7 @@ import { fixtureGenerationEnabled, fixtureQuestions, fixtureSafetyFetch } from "
 import { generateQuestions } from "@/lib/generation/xai";
 import { normalizePrompt } from "@/lib/generation/dedup";
 import { normalizedAnswerKey } from "@/lib/generation/answerKey";
-import { buildBankExclusions, fetchBankEntries, fetchFlaggedEntries, type BankQueryClient, type FlaggedQueryClient } from "@/lib/generation/bankQuery";
+import { buildBankExclusions, fetchBankEntries, fetchFlaggedEntries, fetchReportedQuestions, type BankQueryClient, type FlaggedQueryClient, type ReportedQueryClient } from "@/lib/generation/bankQuery";
 import type { GeneratedQuestion, GenerationParams } from "@/lib/generation/schema";
 
 /**
@@ -37,17 +37,21 @@ export async function generateAndPersistQuestions(
 
   const supabase = getServiceClient();
 
-  // Exclusion set from the durable bank (U3 / R3): scoped to the categories in
-  // play, deterministically ordered and explicitly bounded, so it can never be a
-  // silently truncated slice of the whole table. Best-effort — a bank read
-  // failure logs and generates without exclusions rather than blocking a game
-  // the host is waiting on.
-  const [{ entries }, flagged] = fixture ? [{ entries: [] }, []] : await Promise.all([
-    fetchBankEntries(supabase as unknown as BankQueryClient, params.categories),
-    // Questions players reported as "seen before", whatever their category.
+  // Exclusion set from the durable bank: every category, newest first, paged
+  // and explicitly bounded, so a question first asked under another category
+  // still counts as a repeat. Best-effort — a bank read failure logs and
+  // generates without exclusions rather than blocking a game the host is
+  // waiting on.
+  const [{ entries }, flaggedBank, reported] = fixture ? [{ entries: [] }, [], []] : await Promise.all([
+    fetchBankEntries(supabase as unknown as BankQueryClient),
+    // Questions players reported as "seen before", whatever their category:
+    // the marked bank rows, and the reported questions themselves, so a report
+    // that never reached a bank row still counts.
     fetchFlaggedEntries(supabase as unknown as FlaggedQueryClient),
+    fetchReportedQuestions(supabase as unknown as ReportedQueryClient),
   ]);
-  const exclusions = buildBankExclusions(entries, undefined, flagged);
+  const exclusions = buildBankExclusions(entries, undefined, [...flaggedBank, ...reported], undefined,
+    { categories: params.categories });
 
   let safetyRejections = 0;
   const questions = fixture && !params.familyFriendly ? fixtureQuestions(params, replacement?.fixtureOffset) : await generateQuestions(
