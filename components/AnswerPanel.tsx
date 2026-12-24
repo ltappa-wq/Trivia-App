@@ -134,14 +134,14 @@ function QuestionAnswerPanel({
     <>
       {error && <p role="alert">{error}</p>}
       {question.mode !== "type_answer" ? (
-        <ul ref={tiles} className={`answer-tiles${question.mode === "true_false" ? " answer-tiles--true-false" : ""}`} aria-label={`Answer choices. Use arrow keys to move, Enter to choose, or number keys 1 to ${question.options?.length ?? 0}.`}>
+        <ul ref={tiles} className={`answer-tiles answer-quad${question.mode === "true_false" ? " answer-tiles--true-false answer-quad--two" : ""}`} aria-label={`Answer choices. Use arrow keys to move, Enter to choose, or number keys 1 to ${question.options?.length ?? 0}.`}>
           {(question.options ?? []).map((opt, i) => (
             <li key={i}>
               <button type="button" aria-label={`${String.fromCharCode(65 + i)}, ${TILE_SHAPE_NAMES[i % TILE_SHAPE_NAMES.length]}: ${opt}`} disabled={submitting} onClick={() => submit(String(i))}>
                 <span className="answer-tile__shape" aria-hidden="true">
                   {TILE_SHAPES[i % TILE_SHAPES.length]}
                 </span>
-                {opt}
+                <span className="answer-tile__text">{opt}</span>
               </button>
             </li>
           ))}

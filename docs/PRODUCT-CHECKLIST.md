@@ -132,13 +132,16 @@ Live, Kahoot-style multiplayer trivia for a large group or a small group of frie
 - [x] Ending a game atomically rejects open challenges and clears pause/review state; repeated end requests are safe.
 - [x] During review, host and players see the **correct answer** (and host sees distribution where applicable).
 - [x] During review, host and players also see the **original question**, who got it right, and how many got it right, wrong or didn't answer (wrong answerers are counted, never named; needs migration 0026).
-- [x] Every live phase shows **Question X of Y** to the host and every player.
+- [x] Every live phase shows **Question X of Y** to the host and every player, in the header next to the room code.
+- [x] The question sits at the top of the question screen, and the answers fill the rest of the screen as a red, yellow, blue and green quadrant (TV options use the same colors).
+- [x] A settings gear in the top-right corner holds Sounds & Haptics, plus Open TV display and Revoke TV display link for the host.
+- [x] The host's "End question now" and who is still answering sit at the bottom of the question screen.
 - [x] On a phone, the live question sits at the top of the player screen (compact identity row above it; the page returns to the top for each new question).
 - [x] End-of-game feedback emails include the sender's username, looked up server-side from their own token ("Host" for a host who didn't play).
 - [x] Player review lists every option with the correct one and the player's own pick marked (typed answers show the player's answer). The host keeps the distribution view.
 - [x] On phones the player view shows a slim timer bar instead of the ring, so answer buttons fit on screen. Host and TV keep the ring.
 - [x] Player leaderboard shows the top five plus the player's own row pinned beneath, with a "Show all" toggle.
-- [x] During a live question, challenge controls sit behind a small "Problem with this question?" disclosure; in review they stay in the open.
+- [x] During a live question, challenge controls sit behind a small "Problem with this question?" disclosure; in review they stay in the open. Both, and "Seen this question before?", sit at the very bottom of the screen.
 - [x] After locking in, the player sees their pick and a note that the answer appears once everyone answers or time runs out.
 - [x] Typed answers: the phone keyboard's action key reads Send; typing while the question heading has focus moves into the answer box. (No forced auto-focus: phones only open the keyboard on a tap, and focus starts on the question for screen readers.)
 - [x] The player lobby shows how many players have joined and who they are.

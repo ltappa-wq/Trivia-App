@@ -17,7 +17,7 @@ export function SoundToggle() {
   }, []);
   return <button type="button" className="sound-toggle" aria-pressed={!muted}
     onClick={() => gameSound.setMuted(!muted)}>
-    {muted ? "🔇 Sound & haptics off" : "🔊 Sound & haptics on"}
+    {muted ? "🔇 Sounds & Haptics: Off" : "🔊 Sounds & Haptics: On"}
   </button>;
 }
 

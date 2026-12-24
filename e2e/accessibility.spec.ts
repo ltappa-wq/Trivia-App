@@ -24,6 +24,12 @@ async function scan(page: Page, phase: string) {
 }
 
 /** Reach a control using actual Tab navigation, never programmatic focus/click. */
+/** Opens the host's settings gear by keyboard if it is closed. */
+async function keyboardOpenSettings(page: Page) {
+  const gear = page.getByRole("button", { name: "Settings" });
+  if ((await gear.getAttribute("aria-expanded")) !== "true") await keyboardActivate(page, gear);
+}
+
 async function keyboardActivate(page: Page, target: Locator) {
   for (let i = 0; i < 80; i++) {
     if (await target.evaluate(el => el === document.activeElement)) {
@@ -66,6 +72,7 @@ for (const mode of ["multiple_choice", "type_answer"] as const) {
       const player = await playerJoin(playerContext, code, "Keyboard player");
       await expect(host.getByRole("listitem").filter({ hasText: "Keyboard player" })).toBeVisible();
       await Promise.all([scan(host, "host lobby"), scan(player, "player lobby")]);
+      await keyboardOpenSettings(host);
       await keyboardActivate(host, host.getByRole("button", { name: "Open TV display", exact: true }));
       const displayLink = host.getByRole("link", { name: "Open read-only TV screen" });
       await expect(displayLink).toBeFocused();
@@ -74,6 +81,7 @@ for (const mode of ["multiple_choice", "type_answer"] as const) {
       await tv.goto((await displayLink.getAttribute("href"))!);
       await expect(tv.getByRole("heading", { name: "Join the game" })).toBeFocused();
       await scan(tv, "TV lobby");
+      await keyboardOpenSettings(host);
       await keyboardActivate(host, host.getByRole("button", { name: "Regenerate TV display link" }));
       await expect(host.getByRole("status").filter({ hasText: "TV display link ready" })).toBeAttached();
       await expect(tv.getByRole("heading", { name: "TV display link required" })).toBeFocused();
@@ -161,6 +169,7 @@ for (const mode of ["multiple_choice", "type_answer"] as const) {
       await expect(player.getByRole("heading", { name: "Your recap" })).toBeVisible();
       await expect(player.getByRole("region", { name: "Tip jar" })).toBeVisible();
       await scan(player, "standalone results and recap");
+      await keyboardOpenSettings(host);
       await keyboardActivate(host, host.getByRole("button", { name: "Revoke TV display link", exact: true }));
       await expect(host.getByRole("button", { name: "Open TV display", exact: true })).toBeFocused();
       await expect(tv.getByRole("heading", { name: "TV display link required" })).toBeFocused();

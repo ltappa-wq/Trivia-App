@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { ReviewStage, type ReviewStageProps } from "../ReviewStage";
 
@@ -11,8 +11,7 @@ const props: ReviewStageProps = {
     correct_option: 0, accepted_variants: null, correction: null,
     explanation: "Paris is home to the Eiffel Tower.",
   },
-  distribution: null, isHost: false, canChallenge: false, challenging: false,
-  challengeError: null, showAnswerDispute: false, onChallenge: vi.fn(),
+  distribution: null, isHost: false,
 };
 describe("review explanations", () => {
   it.each([true, false])("shows the fact under the answer, host=%s", (isHost) => {

@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { hostCreateGame, playerJoin } from "./helpers";
+import { hostCreateGame, openSettings, playerJoin } from "./helpers";
 
 test("host mints a read-only TV link, TV follows play, and revoke invalidates it", async ({ browser, trackGame }) => {
   const hostContext = await browser.newContext();
@@ -8,6 +8,7 @@ test("host mints a read-only TV link, TV follows play, and revoke invalidates it
   try {
     const { page: host, code } = await hostCreateGame(hostContext, trackGame, { hostPlays: false, count: 2 });
     await playerJoin(playerContext, code, "TV player");
+    await openSettings(host);
     await host.getByRole("button", { name: "Open TV display", exact: true }).click();
     const url = await host.getByRole("link", { name: "Open read-only TV screen" }).getAttribute("href");
     expect(url).toContain("#t=");
@@ -28,6 +29,7 @@ test("host mints a read-only TV link, TV follows play, and revoke invalidates it
     await expect(tv.getByText("Correct answer:")).toBeVisible();
     await tv.setViewportSize({ width: 3840, height: 2160 });
     await expect(tv.getByRole("heading", { name: "Round leaderboard" })).toBeVisible();
+    await openSettings(host);
     await host.getByRole("button", { name: "Revoke TV display link", exact: true }).click();
     await expect(tv.getByRole("heading", { name: "TV display link required" })).toBeVisible({ timeout: 20000 });
   } finally {

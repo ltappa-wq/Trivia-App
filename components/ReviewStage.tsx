@@ -9,9 +9,7 @@
 import { AnswerReveal } from "@/components/AnswerReveal";
 import { AnswerBreakdown } from "@/components/AnswerBreakdown";
 import { AnswerDistribution } from "@/components/AnswerDistribution";
-import { ChallengeActions } from "@/components/ChallengeActions";
 import { QuestionResults } from "@/components/QuestionResults";
-import type { ChallengeKind } from "@/lib/challenge";
 import type {
   AnswerDistribution as AnswerDistributionData,
   MyAnswer,
@@ -30,13 +28,6 @@ export interface ReviewStageProps {
   showMyPick?: boolean;
   myAnswer?: MyAnswer | null;
   isHost: boolean;
-  /** Anyone holding a player credential may challenge — including a host who plays. */
-  canChallenge: boolean;
-  challenging: boolean;
-  challengeError: string | null;
-  /** Offer the "wrongly marked" variant only to someone whose answer was graded wrong. */
-  showAnswerDispute: boolean;
-  onChallenge: (type: ChallengeKind) => void;
 }
 
 export function ReviewStage({
@@ -47,11 +38,6 @@ export function ReviewStage({
   showMyPick = false,
   myAnswer = null,
   isHost,
-  canChallenge,
-  challenging,
-  challengeError,
-  showAnswerDispute,
-  onChallenge,
 }: ReviewStageProps) {
   return (
     <>
@@ -77,14 +63,6 @@ export function ReviewStage({
       <QuestionResults results={results} />
       {isHost && <AnswerDistribution dist={distribution} />}
 
-      {canChallenge && (
-        <ChallengeActions
-          challenging={challenging}
-          challengeError={challengeError}
-          showAnswerDispute={showAnswerDispute}
-          onChallenge={onChallenge}
-        />
-      )}
     </>
   );
 }

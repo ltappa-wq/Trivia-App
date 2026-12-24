@@ -29,7 +29,10 @@ import { derivePhase } from "@/lib/gamePhase";
 import { formatNumber } from "@/lib/formatScore";
 import { Rematch } from "@/components/Rematch";
 import { GameOver } from "@/components/GameOver";
-import { GameFeedback, SoundToggle } from "@/components/GameFeedback";
+import { GameFeedback } from "@/components/GameFeedback";
+import { SettingsMenu } from "@/components/SettingsMenu";
+import { QuestionHelp } from "@/components/QuestionHelp";
+import { questionProgressLabel } from "@/lib/questionProgress";
 import { RoundRecap, useRoundSnapshot } from "@/components/RoundRecap";
 import { GameStage } from "@/components/GameStage";
 import { PlayerLeaderboard } from "@/components/PlayerLeaderboard";
@@ -148,14 +151,21 @@ function PlayView() {
   // While a question is live the identity header shrinks to one thin row so the
   // question sits at the very top of a phone screen.
   const live = started && phase.phase !== "ended";
+  const progress = questionProgressLabel(game.current_index, game.question_count);
 
   return (
     <main className={live ? "play-view play-view--live" : "play-view"}>
       <ConnectionNotice connected={connected} />
-      <header className={live ? "play-header play-header--compact" : "play-header"}>
-        <h1 tabIndex={-1}>{cred.username}</h1>
-        <p>Room {game.code}</p>
-        {phase.phase !== "ended" && <SoundToggle />}
+      <header className={live ? "game-header play-header play-header--compact" : "game-header play-header"}>
+        <div className="game-header__text">
+          <h1 tabIndex={-1}>{cred.username}</h1>
+          <p>
+            <span>Room {game.code}</span>
+            {/* How far through the game the room is, on every live screen. */}
+            {live && progress && <> · <span className="game-header__progress">{progress}</span></>}
+          </p>
+        </div>
+        <SettingsMenu />
       </header>
       {phase.phase === "lobby" && <LobbyAccessibility code={game.code} />}
       <GameFeedback phase={phase.phase} remaining={remaining}
@@ -213,10 +223,6 @@ function PlayView() {
         reveal={reveal}
         distribution={null}
         results={results?.index === game.current_index ? results : null}
-        challenging={challenging}
-        challengeError={challengeError}
-        showAnswerDispute={markedWrong}
-        onChallenge={(t) => void raiseChallenge(t)}
         onResult={setResult}
       />
 
@@ -231,6 +237,18 @@ function PlayView() {
           <PlayerLeaderboard standings={leaderboard} myPlayerId={state?.player?.id} />
         </section>
       )}
+
+      {/* Challenge and "seen before" sit at the very bottom of the screen. */}
+      <QuestionHelp
+        phase={phase}
+        currentIndex={game.current_index}
+        playerToken={cred.token}
+        spectating={spectating}
+        challenging={challenging}
+        challengeError={challengeError}
+        showAnswerDispute={markedWrong}
+        onChallenge={(t) => void raiseChallenge(t)}
+      />
 
       {phase.phase === "ended" && (
         <>

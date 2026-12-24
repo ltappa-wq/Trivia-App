@@ -43,10 +43,6 @@ function props(over: Partial<GameStageProps> = {}): GameStageProps {
     reveal: over.reveal !== undefined ? over.reveal : null,
     distribution: over.distribution !== undefined ? over.distribution : null,
     results: over.results,
-    challenging: over.challenging ?? false,
-    challengeError: over.challengeError ?? null,
-    showAnswerDispute: over.showAnswerDispute ?? false,
-    onChallenge: over.onChallenge ?? vi.fn(),
     onResult: over.onResult,
     myAnswer: over.myAnswer,
     controls: over.controls,
@@ -229,27 +225,13 @@ describe("review phase (U6, R5)", () => {
   });
 });
 
-describe("challenge affordances (U6, R5)", () => {
-  it("offers challenges to a player", () => {
-    render(<GameStage {...props()} />);
-    expect(screen.getAllByRole("button", { name: /challenge|dispute|question/i }).length)
-      .toBeGreaterThan(0);
-  });
-
-  it("offers challenges to a host who plays", () => {
-    render(<GameStage {...props(asHostWhoPlays)} />);
-    expect(screen.getAllByRole("button", { name: /challenge|dispute|question/i }).length)
-      .toBeGreaterThan(0);
-  });
-
-  it("offers no challenges to a spectator", () => {
-    render(<GameStage {...props({ spectating: true })} />);
-    expect(screen.queryByRole("button", { name: /challenge|dispute/i })).toBeNull();
-  });
-
-  it("offers no challenges to a host-only gamemaster, who holds no player token", () => {
-    render(<GameStage {...props(asHostOnly)} />);
-    expect(screen.queryByRole("button", { name: /challenge|dispute/i })).toBeNull();
+describe("challenge affordances live outside the stage", () => {
+  it("renders no challenge or seen-before buttons inside the stage itself", () => {
+    for (const phase of [{ phase: "question" as const, voided: false }, { phase: "review" as const, voided: false }]) {
+      render(<GameStage {...props({ phase })} />);
+      expect(screen.queryByRole("button", { name: /challenge|dispute|seen this/i })).toBeNull();
+      cleanup();
+    }
   });
 });
 
@@ -325,18 +307,9 @@ describe("question counter, review question and results (both roles)", () => {
     unanswered_count: 0, correct_players: ["Ada"],
   };
 
-  it("shows 'Question X of Y' to host and player in every live phase", () => {
-    for (const role of [asHostOnly, {}]) {
-      for (const phase of [{ phase: "question" as const, voided: false }, reviewing]) {
-        render(<GameStage {...props({ ...role, phase, questionCount: 10 })} />);
-        expect(screen.getByText("Question 3 of 10")).toBeTruthy();
-        cleanup();
-      }
-      render(<GameStage {...props({ ...role, phase: { phase: "get_ready" }, questionCount: 10,
-        revealAt: new Date(Date.now() + 3_000).toISOString() })} />);
-      expect(screen.getByText("Question 3 of 10")).toBeTruthy();
-      cleanup();
-    }
+  it("leaves 'Question X of Y' to the page headers", () => {
+    render(<GameStage {...props({ questionCount: 10 })} />);
+    expect(screen.queryByText("Question 3 of 10")).toBeNull();
   });
 
   it("keeps the original question on the review screen", () => {
@@ -353,18 +326,5 @@ describe("question counter, review question and results (both roles)", () => {
       expect(group.textContent).toContain("Ada");
       cleanup();
     }
-  });
-});
-
-describe("seen-before report on review", () => {
-  it("offers it to anyone with a seat, not to a host-only screen or on a voided question", () => {
-    render(<GameStage {...props({ phase: { phase: "review", voided: false } })} />);
-    expect(screen.getByRole("button", { name: "Seen this question before?" })).toBeTruthy();
-    cleanup();
-    render(<GameStage {...props({ ...asHostOnly, phase: { phase: "review", voided: false } })} />);
-    expect(screen.queryByRole("button", { name: "Seen this question before?" })).toBeNull();
-    cleanup();
-    render(<GameStage {...props({ phase: { phase: "review", voided: true } })} />);
-    expect(screen.queryByRole("button", { name: "Seen this question before?" })).toBeNull();
   });
 });
