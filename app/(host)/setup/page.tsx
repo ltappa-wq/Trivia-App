@@ -452,7 +452,12 @@ export default function SetupPage() {
           </span>
         </div>
 
-        <GameOptionsFields value={gameOptions} onChange={setGameOptions} answerMode={answerMode} />
+        {/* Basics stay in view; timing and extras fold away, with what's set
+            shown on the summary so nothing changed is hidden. */}
+        <details className="setup-more">
+          <summary>More options <span className="setup-more__summary">· {optionsSummary(gameOptions)}</span></summary>
+          <GameOptionsFields value={gameOptions} onChange={setGameOptions} answerMode={answerMode} />
+        </details>
 
         <button type="submit" disabled={!canSubmit}>
           Create game
@@ -460,4 +465,14 @@ export default function SetupPage() {
       </form>
     </main>
   );
+}
+
+/** One line naming the non-default game options, for the folded summary. */
+function optionsSummary(o: GameOptionsInput): string {
+  const parts: string[] = [];
+  if (o.familyFriendly) parts.push("family-friendly");
+  if (o.answerTimerMs) parts.push(`${o.answerTimerMs / 1000}s timer`);
+  if (o.autoAdvanceMs) parts.push(`auto-advance ${o.autoAdvanceMs / 1000}s`);
+  if (o.doublePointsFinale) parts.push("double-points finale");
+  return parts.length ? parts.join(", ") : "timer, auto-advance, family-friendly, double points";
 }

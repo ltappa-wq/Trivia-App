@@ -19,7 +19,7 @@ describe("R21 SQL role audit across every latest resolve_token caller", () => {
   it("has an explicit audit entry for every resolver consumer (new callers fail closed in this audit)", () => {
     expect([...definitions].filter(([, body]) => body.includes("public.resolve_token(p_token)")).map(([name]) => name).sort()).toEqual([
       "answer_distribution", "answer_progress", "auto_advance_question", "close_question", "game_recap", "hydrate_game_state",
-      "list_category_suggestions", "list_open_challenges", "question_results", "reveal_answer", "set_review_auto_advance",
+      "list_category_suggestions", "list_open_challenges", "question_results", "remove_player", "reveal_answer", "set_review_auto_advance",
     ]);
   });
   for (const name of ["close_question", "auto_advance_question"]) it(`${name} rejects display and unknown roles before any mutation`, () => {
@@ -34,6 +34,12 @@ describe("R21 SQL role audit across every latest resolve_token caller", () => {
     const previous = readFileSync(resolve(directory, "0019_game_options.sql"), "utf8").match(new RegExp(`create or replace function public\\.${name}\\([\\s\\S]*?\\$\\$;`))![0];
     const displayBody = display.match(new RegExp(`create or replace function public\\.${name}\\([\\s\\S]*?\\$\\$;`))![0];
     expect(displayBody.replace("if v_game_id is null or v_role is null or v_role not in ('host', 'player', 'spectator') then\n    raise exception 'Not authorized';\n  end if;", "if v_game_id is null then raise exception 'Not authorized'; end if;")).toBe(previous);
+  });
+  it("keeps player removal host-only and review-only", () => {
+    const body = definitions.get("remove_player")!;
+    expect(body).toContain("v_role is distinct from 'host'");
+    expect(body).toContain("not v_game.reviewing or v_game.paused");
+    expect(body.indexOf("for update")).toBeLessThan(body.indexOf("delete from public.players"));
   });
   it("keeps host-only reads and schedule mutation inaccessible to display", () => {
     for (const name of ["list_open_challenges", "list_category_suggestions", "set_review_auto_advance"])

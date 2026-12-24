@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { focusPhase, phaseAnnouncement } from "@/lib/accessibility";
-import type { AnswerDistribution, HydratedState, LeaderboardEntry, RevealedAnswer } from "@/lib/db/types";
+import type { AnswerDistribution, HydratedState, LeaderboardEntry, QuestionResults, RevealedAnswer } from "@/lib/db/types";
 import { useDisplayPage } from "@/lib/useDisplayPage";
 import { derivePhase } from "@/lib/gamePhase";
 import { answerTimerMs, questionMultiplier } from "@/lib/gameConfig";
@@ -13,9 +13,11 @@ import { Podium } from "./Podium";
 import { RoundLeaderboard } from "./RoundLeaderboard";
 import { AnswerProgress } from "./AnswerProgress";
 
-export function DisplayStage({ state, token, origin, offset, remaining, reveal, distribution, baseline }: {
+export function DisplayStage({ state, token, origin, offset, remaining, reveal, distribution, results = null, baseline }: {
   state: HydratedState; token: string; origin: string; offset: number; remaining: number | null;
   reveal: RevealedAnswer | null; distribution: AnswerDistribution | null; baseline: LeaderboardEntry[] | null;
+  /** Who got it right and right/wrong counts, shown on the big screen during review. */
+  results?: QuestionResults | null;
 }) {
   const { game, current_question: question, leaderboard } = state;
   const phase = derivePhase(game, question, offset).phase;
@@ -29,6 +31,7 @@ export function DisplayStage({ state, token, origin, offset, remaining, reveal, 
   // Defend against stale responses during question transitions.
   const currentReveal = reveal?.index === game.current_index ? reveal : null;
   const currentDist = distribution?.index === game.current_index ? distribution : null;
+  const currentResults = results?.index === game.current_index ? results : null;
   return <main ref={main} className={`tv-display tv-display--${phase}`}>
     <p className="sr-only" role="status" aria-atomic="true">{phaseAnnouncement(phase, game.current_index)}</p>
     <header className="tv-header"><strong>BUZZR</strong><span>Room {game.code}</span>
@@ -59,7 +62,7 @@ export function DisplayStage({ state, token, origin, offset, remaining, reveal, 
     </section>}
     {phase === "review" && <div className="tv-review">
       <section><h1 tabIndex={-1}>{question?.prompt}</h1><ReviewStage voided={question?.voided ?? false}
-        reveal={currentReveal} distribution={currentDist} isHost canChallenge={false}
+        reveal={currentReveal} distribution={currentDist} results={currentResults} isHost canChallenge={false}
         challenging={false} challengeError={null} showAnswerDispute={false} onChallenge={() => {}} />
       </section>
       <section><h2>Round leaderboard</h2><RoundLeaderboard standings={leaderboard} baseline={baseline} reviewing pageStart={boardPage.start} pageSize={boardSize} />{pageNotice}</section>

@@ -55,3 +55,9 @@ main.tv-display {
 .tv-display .answer-tile__shape { color: #ffe27a; }
 .tv-display :focus-visible { outline-color: #ffe27a; }
 .tv-display > p:first-of-type { color: #fff; }
+/* Per-question results on the big screen: dark pills that keep white text readable. */
+.tv-display .question-results__counts { gap: 1vw; }
+.tv-display .question-results__count { background: #202d50; border: 2px solid #7385b9; color: #fff; padding: .4em .9em; }
+.tv-display .question-results__count--right { background: #17442b; border-color: #4caf72; }
+.tv-display .question-results__count--wrong { background: #4a1d24; border-color: #d0606b; }
+.tv-display .question-results__names { color: #fff; }

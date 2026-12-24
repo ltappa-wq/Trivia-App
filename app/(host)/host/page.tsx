@@ -55,6 +55,9 @@ import { GameOver } from "@/components/GameOver";
 import { GameFeedback, SoundToggle } from "@/components/GameFeedback";
 import { RoundRecap, useRoundSnapshot } from "@/components/RoundRecap";
 import { RoundLeaderboard } from "@/components/RoundLeaderboard";
+import { ManagePlayers } from "@/components/ManagePlayers";
+import { ConnectionNotice } from "@/components/ConnectionNotice";
+import { useWakeLock } from "@/lib/useWakeLock";
 import { GameStage } from "@/components/GameStage";
 import { SuggestionsPanel } from "@/components/SuggestionsPanel";
 import type { ChallengeKind } from "@/lib/challenge";
@@ -88,7 +91,7 @@ function HostView() {
   const { items: joinAnnouncements, announce: announceJoin } = useJoinAnnouncements();
   // Room state is also readable with the playing host’s player token, which
   // restores their own answer. Host-only actions/RPCs still use `token`.
-  const { state, offset, error, loading } = useRoomState(code, cred?.playerToken ?? token, announceJoin);
+  const { state, offset, error, loading, connected } = useRoomState(code, cred?.playerToken ?? token, announceJoin);
   const [busy, setBusy] = useState(false);
   // Separate from `busy`: starting runs generation, so it is a long, blocking
   // operation the lobby reports on its own rather than a quick pacing action.
@@ -323,6 +326,8 @@ function HostView() {
 
   const experiencePhase = game ? derivePhase(game, state?.current_question ?? null, offset).phase : "lobby";
   const roundBaseline = useRoundSnapshot(state, experiencePhase);
+  // Keep the host's screen on for the whole game, lobby included.
+  useWakeLock(Boolean(game) && experiencePhase !== "ended");
 
   if (!recovered) return <main aria-busy="true"><p>Loading…</p></main>;
   if (!cred) {
@@ -361,6 +366,7 @@ function HostView() {
 
   return (
     <main className="host-view">
+      <ConnectionNotice connected={connected} />
       {token && <FamilySafetyNote key={`${code}:${token}`} code={code} token={token} refreshKey={`${starting}:${busy}:${questionsPrepared}:${game.current_index}`} />}
       <header>
         <h1 tabIndex={-1}>Room {game.code}</h1>
@@ -519,6 +525,11 @@ function HostView() {
       />
 
       {phase.phase === "review" && state && <RoundRecap state={state} baseline={roundBaseline} />}
+
+      {phase.phase === "review" && token && (
+        <ManagePlayers code={code} token={token}
+          reviewKey={`${game.id}:${game.current_index}`} hostPlayerId={state?.player?.id ?? null} />
+      )}
 
       {started && !ended && (
         <section>

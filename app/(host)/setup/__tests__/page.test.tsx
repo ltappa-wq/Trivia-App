@@ -89,3 +89,13 @@ it("offers mixed and binary modes and restores remembered mixed setup", async ()
   await waitFor(() => expect((screen.getByLabelText("Mixed") as HTMLInputElement).checked).toBe(true));
   expect(screen.getByRole("option", { name: /20s choice.*35s typed.*15s true\/false/ })).toBeTruthy();
 });
+it("folds the extra game options and names what's set on the summary", async () => {
+  saveSetup({ ...settings, familyFriendly: true, answerTimerMs: 60000 });
+  mocks.validate.mockResolvedValue({ ok: true, category: "90s cartoons" });
+  const { container } = render(<SetupPage />);
+  const more = container.querySelector("details.setup-more")!;
+  expect(more.hasAttribute("open")).toBe(false);
+  expect(more.contains(screen.getByRole("combobox", { name: /^Answer timer/ }))).toBe(true);
+  fireEvent.click(await screen.findByText("Use last settings"));
+  await waitFor(() => expect(more.querySelector("summary")!.textContent).toContain("family-friendly, 60s timer"));
+});

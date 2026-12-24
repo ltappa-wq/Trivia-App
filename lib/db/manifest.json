@@ -320,5 +320,14 @@
       }
     ],
     "columns": []
+  },
+  "0027_remove_player.sql": {
+    "functions": [
+      {
+        "signature": "remove_player(text,text,uuid)",
+        "access": "service"
+      }
+    ],
+    "columns": []
   }
 }

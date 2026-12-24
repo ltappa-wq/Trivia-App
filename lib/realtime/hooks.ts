@@ -21,6 +21,8 @@ export interface RoomState {
   error: string | null;
   loading: boolean;
   refresh: () => Promise<void>;
+  /** False while the live room channel is down (null until it first connects). */
+  connected: boolean | null;
 }
 
 export function useRoomState(
@@ -35,6 +37,7 @@ export function useRoomState(
   const [offset, setOffset] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [connected, setConnected] = useState<boolean | null>(null);
   // Ref so a changing callback identity doesn't re-subscribe the channel.
   const onPlayerJoinedRef = useRef(onPlayerJoined);
   useEffect(() => { onPlayerJoinedRef.current = onPlayerJoined; }, [onPlayerJoined]);
@@ -84,6 +87,7 @@ export function useRoomState(
       },
       // Re-hydrate on every (re)subscribe so a reconnect recovers missed deltas.
       reconcile,
+      (up) => { if (active) setConnected(up); },
     );
     return () => {
       active = false;
@@ -93,7 +97,7 @@ export function useRoomState(
     };
   }, [code, token]);
 
-  return { state, offset, error, loading: !!token && loading, refresh };
+  return { state, offset, error, loading: !!token && loading, refresh, connected };
 }
 
 export interface JoinAnnouncement {

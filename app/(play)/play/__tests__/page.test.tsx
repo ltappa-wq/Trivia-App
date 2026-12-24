@@ -78,3 +78,11 @@ describe("lobby roster", () => {
     expect(screen.getByText("2 players in the room")).toBeTruthy();
   });
 });
+
+describe("removed seat", () => {
+  it("explains that the player is no longer in the game", async () => {
+    mocks.state = null;
+    render(<PlayPage />);
+    expect(await screen.findByRole("heading", { name: "You’re no longer in this game" })).toBeTruthy();
+  });
+});

@@ -103,13 +103,15 @@ export type RoomHandlers = Partial<
  * Subscribe to a room's Broadcast channel. `onSubscribed` fires on every
  * SUBSCRIBED transition — including after a dropped connection reconnects — so
  * the caller re-hydrates authoritative state and recovers any deltas missed
- * while offline (KTD8; plan DoD: hydrate on subscribe/reconnect). Returns an
- * unsubscribe function.
+ * while offline (KTD8; plan DoD: hydrate on subscribe/reconnect). `onStatus`
+ * reports whether the live channel is currently connected, so pages can show a
+ * reconnecting notice. Returns an unsubscribe function.
  */
 export function subscribeToRoom(
   code: string,
   handlers: RoomHandlers,
   onSubscribed?: () => void,
+  onStatus?: (connected: boolean) => void,
 ): () => void {
   const supabase = getBrowserClient();
   const channel = supabase.channel(roomChannel(code));
@@ -123,6 +125,8 @@ export function subscribeToRoom(
   }
   channel.subscribe((status) => {
     if (status === "SUBSCRIBED") onSubscribed?.();
+    if (status === "SUBSCRIBED") onStatus?.(true);
+    else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") onStatus?.(false);
   });
   return () => {
     void supabase.removeChannel(channel);
