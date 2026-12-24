@@ -5,9 +5,11 @@ import "server-only";
 // only from createGame (U4), which carries the per-IP rate limit and
 // question-count ceiling abuse guard (KTD10).
 
+import { after } from "next/server";
 import { getServiceClient } from "@/lib/supabase/server";
+import { backfillFactLabels, type BackfillClient } from "@/lib/generation/factBackfill";
 import { fixtureGenerationEnabled, fixtureQuestions, fixtureSafetyFetch } from "@/lib/generation/fixture";
-import { generateQuestions } from "@/lib/generation/xai";
+import { DEFAULT_BASE_URL, DEFAULT_MODEL, generateQuestions } from "@/lib/generation/xai";
 import { normalizePrompt } from "@/lib/generation/dedup";
 import { normalizedAnswerKey } from "@/lib/generation/answerKey";
 import { buildBankExclusions, fetchBankEntries, fetchFlaggedEntries, fetchReportedQuestions, type BankQueryClient, type FlaggedQueryClient, type ReportedQueryClient } from "@/lib/generation/bankQuery";
@@ -137,5 +139,30 @@ export async function generateAndPersistQuestions(
     console.error(`[generate] question_bank upsert failed: ${bankError.message}`);
   }
 
+  // Older banked questions have no fact label, so the fact check can't see
+  // them. Label a few after each new game, once the host's wait is over.
+  if (!replacement && process.env.QUESTION_FACT_BACKFILL !== "off") scheduleFactBackfill(params.categories, apiKey!);
+
   return rows.length;
+}
+
+/** Runs after the response is sent. Outside a request (tests, scripts) it is skipped. */
+function scheduleFactBackfill(categories: readonly string[], apiKey: string): void {
+  try {
+    after(async () => {
+      try {
+        await backfillFactLabels(getServiceClient() as unknown as BackfillClient, categories, {
+          apiKey,
+          baseUrl: process.env.XAI_BASE_URL ?? DEFAULT_BASE_URL,
+          model: process.env.XAI_MODEL ?? DEFAULT_MODEL,
+          fetchImpl: fetch,
+          timeoutMs: 30_000,
+        });
+      } catch (err) {
+        console.error(`[facts] backfill failed: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    });
+  } catch {
+    // No request scope to run after: nothing to schedule.
+  }
 }
