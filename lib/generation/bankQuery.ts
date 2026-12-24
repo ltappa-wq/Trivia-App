@@ -11,7 +11,8 @@
 // carry an explicit limit we chose rather than one the transport picked for us.
 //
 import type { QuestionMode } from "@/lib/db/types";
-import { normalizedAnswerKey } from "./answerKey";
+import { answerAliases } from "./answerAliases";
+import { answerKey, normalizedAnswerKey } from "./answerKey";
 import { normalizePrompt } from "./dedup";
 
 // No "server-only" import here on purpose — the client is injected, which keeps
@@ -58,6 +59,11 @@ export interface BankEntry {
   fact_key?: string | null;
   /** Categories the question was banked under; used only to order the avoid-lists. */
   categories?: readonly string[] | null;
+  /**
+   * The correct answer as written, for reported repeats read straight from a
+   * game, so alias forms ("Paris, France" -> "paris") can be blocked too.
+   */
+  answer_text?: string | null;
 }
 
 export interface BankExclusions {
@@ -75,6 +81,11 @@ export interface BankExclusions {
   facts?: readonly string[];
   /** Facts for the model's avoid-list: reported repeats first, then most recent; capped. */
   avoidFacts?: readonly string[];
+  /**
+   * Normalized correct answers of reported repeats (with alias forms). A
+   * candidate with any of these answers is rejected outright, in any wording.
+   */
+  blockedAnswers?: ReadonlySet<string>;
 }
 
 /** Shape of a bank read result, distinguishing "nothing banked" from "read failed". */
@@ -177,6 +188,7 @@ export function buildBankExclusions(
   const facts: string[] = [];
   const avoidFacts: string[] = [];
   const factSet = new Set<string>();
+  const blockedAnswers = new Set<string>();
   const addFact = (fact: string | null | undefined, toAvoid: boolean) => {
     if (!fact) return;
     if (!factSet.has(fact)) { factSet.add(fact); facts.push(fact); }
@@ -193,12 +205,14 @@ export function buildBankExclusions(
   };
 
   // Reported repeats apply to every game, whatever its categories, and lead
-  // the avoid-lists so a cap never drops them. They also anchor rewordings:
-  // a new question with the same answer and similar wording is rejected.
+  // the avoid-lists so a cap never drops them. They anchor rewordings, and
+  // their answers are blocked outright: no question may have that answer again.
   for (const entry of flagged) {
     if (entry.prompt_norm) seen.add(entry.prompt_norm);
     addFact(entry.fact_key, true);
     anchor(entry);
+    if (entry.answer_norm) blockedAnswers.add(entry.answer_norm);
+    if (entry.answer_text) for (const alias of answerAliases(entry.answer_text)) blockedAnswers.add(alias);
     if (entry.prompt) avoidPrompt(entry.prompt);
   }
 
@@ -222,7 +236,7 @@ export function buildBankExclusions(
     if (entry.prompt) avoidPrompt(entry.prompt);
   }
 
-  return { seen, promptsByAnswer, avoidPrompts, facts, avoidFacts };
+  return { seen, promptsByAnswer, avoidPrompts, facts, avoidFacts, blockedAnswers };
 }
 
 /** The slice of the query builder the flagged-repeats read uses. Injectable for tests. */
@@ -310,6 +324,7 @@ export async function fetchReportedQuestions(
       prompt: question.prompt,
       prompt_norm: normalizePrompt(question.prompt),
       answer_norm: normalizedAnswerKey(question),
+      answer_text: question.mode === "true_false" ? null : answerKey(question),
       fact_key: null,
     });
   }

@@ -20,11 +20,11 @@ import { isDuplicateFact } from "./factKey";
 import { answerAliases } from "./answerAliases";
 import type { BankExclusions } from "./bankQuery";
 
-const DEFAULT_BASE_URL = "https://api.x.ai/v1";
+export const DEFAULT_BASE_URL = "https://api.x.ai/v1";
 // Non-reasoning model: structured trivia generation needs no chain-of-thought,
 // so this is markedly cheaper/faster than the reasoning variants (protects the
 // paid xAI budget, KTD10). Override per-account with XAI_MODEL if unavailable.
-const DEFAULT_MODEL = "grok-4.20-0309-non-reasoning";
+export const DEFAULT_MODEL = "grok-4.20-0309-non-reasoning";
 // Bound on the regenerate-the-tail loop so a persistently short/garbage model
 // response fails loudly instead of looping forever (KTD10).
 // Higher than the original 4 so bank-dedup rejections still leave room for
@@ -110,7 +110,7 @@ export function buildMessages(
   const avoidAnswerBlock =
     avoidAnswers.length > 0
       ? [
-          "Do NOT use any of these as a correct answer (already used in this set):",
+          "Do NOT use any of these as a correct answer (already used in this set, or reported by players as repeats):",
           ...avoidAnswers.slice(0, 60).map((a) => `- ${a}`),
         ]
       : [];
@@ -269,10 +269,10 @@ async function moderateBatch(batch: unknown[], config: {
   } finally { clearTimeout(timer); }
 }
 
-type ResolvedConfig = { apiKey: string; baseUrl: string; model: string; fetchImpl: typeof fetch; timeoutMs: number };
+export type ResolvedConfig = { apiKey: string; baseUrl: string; model: string; fetchImpl: typeof fetch; timeoutMs: number };
 
 /** One structured, low-temperature helper call. Throws on any failure; callers decide. */
-async function structuredCall<T>(config: ResolvedConfig, name: string, schema: object,
+export async function structuredCall<T>(config: ResolvedConfig, name: string, schema: object,
   system: string, user: string): Promise<T> {
   if (config.timeoutMs <= 0) throw new Error("No time left");
   const controller = new AbortController();
@@ -449,6 +449,8 @@ export async function generateQuestions(
   // Every prompt in this game, for the wider in-game similarity check.
   const gameNorms: string[] = existingQuestions.map((q) => normalizePrompt(q.prompt));
   let topicCursor = 0;
+  // Answers of reported repeats: never a correct answer again, in any wording.
+  const blockedAnswers = exclusions.blockedAnswers ?? new Set<string>();
   const avoidAnswerLabels: string[] = [...usedAnswers];
   // Track why questions were rejected so an exhausted-attempts failure reports
   // the actual cause instead of only a bare count (diagnosability).
@@ -476,7 +478,7 @@ export async function generateQuestions(
       const context = [...avoid];
       return requestBatch(params, requestCount,
         { ...resolved, timeoutMs: Math.min(resolved.timeoutMs, timeLeft) },
-        context, [...avoidAnswerLabels], temperature,
+        context, [...avoidAnswerLabels, ...blockedAnswers], temperature,
         { avoidFacts: [...avoidFacts].reverse().slice(0, 150), subtopics: batchTopics }).then(async (batch) => {
           let checked = batch;
           if (params.familyFriendly) {
@@ -522,6 +524,10 @@ export async function generateQuestions(
         // answer even if the questions differ. Aliases widen "the same answer"
         // to forms like "Paris, France" or "The Beatles" vs "Beatles".
         const aliasKeys = answerAliasKeys(result.question);
+        if (answerKeys.some((k) => blockedAnswers.has(k)) || aliasKeys.some((k) => blockedAnswers.has(k))) {
+          rejections.add("reported_answer");
+          continue;
+        }
         if (answerKeys.some((k) => usedAnswers.has(k)) || aliasKeys.some((k) => usedAnswers.has(k))) {
           rejections.add("duplicate_answer");
           continue;

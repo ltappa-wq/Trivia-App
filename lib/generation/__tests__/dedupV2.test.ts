@@ -164,7 +164,7 @@ describe("reported repeats", () => {
     const select = vi.fn(() => ({ order: () => ({ limit }) }));
     const client = { from: vi.fn(() => ({ select })) } as unknown as ReportedQueryClient;
     expect(await fetchReportedQuestions(client, { log: () => {} })).toEqual([
-      { prompt: "What is the capital of Australia??", prompt_norm: "what is the capital of australia", answer_norm: "canberra", fact_key: null },
+      { prompt: "What is the capital of Australia??", prompt_norm: "what is the capital of australia", answer_norm: "canberra", answer_text: "Canberra", fact_key: null },
     ]);
     expect(client.from).toHaveBeenCalledWith("repeat_reports");
     const broken = { from: () => ({ select: () => ({ order: () => ({ limit: async () => ({ data: null, error: { message: "relation does not exist" } }) }) }) }) } as unknown as ReportedQueryClient;

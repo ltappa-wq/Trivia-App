@@ -90,6 +90,8 @@ Live, Kahoot-style multiplayer trivia for a large group or a small group of frie
 - [x] Within a game, every new question is compared with every earlier one (not only same-answer ones), and answers like "Paris, France" / "Paris" or "The Beatles" / "Beatles" count as the same answer.
 - [x] Before writing, the AI plans distinct subtopics and batches are spread across them (one extra AI call per game; `QUESTION_SUBTOPIC_PLANNING=off` disables it).
 - [x] After each batch, a quick AI pass drops questions that repeat earlier ones in any wording; best effort, so a failure never blocks a game (`QUESTION_AI_DUPLICATE_CHECK=off` disables it).
+- [x] A reported question's answer (and its alias forms) is never a correct answer again, in any wording.
+- [x] After each new game, older banked questions without a fact label get one, up to 150 per game, that game's categories first; best effort (`QUESTION_FACT_BACKFILL=off` disables it).
 - [x] The AI's avoid-list now includes up to 150 already-used facts, reported repeats first.
 - [x] On review, anyone with a seat can tap "Seen this question before?" once per question; reported questions are excluded from every future game, whatever the categories (migration 0028).
 - [x] A report marks the banked question by its normalized prompt, or banks it if it was never banked; generation also reads reported questions straight from the reports, and checks past questions from every category, not only the game's own (migration 0029).
