@@ -48,6 +48,13 @@ it("keeps results identity after ended hydration, re-render and reopening", asyn
   expect(rpc).toHaveBeenCalledWith("hydrate_game_state", { p_token: "p" });
 });
 
+it("keeps Sounds & Haptics in the settings gear on the results page", async () => {
+  render(<ResultsPage />);
+  await screen.findByText("Results for alex-id: Alex");
+  expect(screen.getByRole("button", { name: "Settings" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /Sounds & Haptics/ })).toBeNull();
+});
+
 it("still removes credentials when the server returns an invalid token", async () => {
   rpc.mockResolvedValue({ data: null, error: null });
   expect(await hydrate("p")).toBeNull();

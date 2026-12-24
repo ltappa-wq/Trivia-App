@@ -942,43 +942,95 @@ section p.result.correct {
 }
 
 /* --- End-game podium (U10, R3) ----------------------------------------- */
+/* Three fixed columns so 1st always stands in the middle, 2nd on the left and
+   3rd on the right, even when fewer than three places were scored. */
 .podium {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 0.75rem;
-  margin: 1rem 0 1.5rem;
+  --podium-gold: linear-gradient(145deg, #ffe58a, #f5b301 55%, #c98a00);
+  --podium-silver: linear-gradient(145deg, #f7f8fb, #c4c9d4 55%, #8e95a3);
+  --podium-bronze: linear-gradient(145deg, #f6c79a, #cd7f32 55%, #8f531c);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 0.5rem;
+  max-width: 30rem;
+  margin: 1.25rem auto 1.5rem;
+  padding: 0;
+  list-style: none;
 }
-.podium-step {
+/* Child selector outranks the generic "section ol li" row chrome. */
+.podium > .podium-step {
+  grid-row: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 0.3rem;
-  min-width: 5.5rem;
+  justify-content: flex-end;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 1rem;
   opacity: 0;
   transform: translateY(16px);
   transition: opacity 350ms ease-out, transform 350ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.podium-step.is-revealed {
+.podium-step--1 { grid-column: 2; }
+.podium-step--2 { grid-column: 1; }
+.podium-step--3 { grid-column: 3; }
+.podium > .podium-step.is-revealed {
   opacity: 1;
   transform: translateY(0);
 }
-.podium-step__medal {
-  font-size: 1.7rem;
+/* Medal: a ribbon and a metal disc with the place number, above the names. */
+.podium-medal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
+.podium-medal__ribbon {
+  width: 1.5rem;
+  height: 0.9rem;
+  margin-bottom: -0.25rem;
+  background: linear-gradient(90deg, var(--quad-blue) 0 50%, var(--quad-red) 50% 100%);
+  clip-path: polygon(0 0, 100% 0, 80% 100%, 20% 100%);
+}
+.podium-medal__disc {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.2rem;
+  color: #3a2a00;
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.45), 0 4px 10px rgba(24, 12, 50, 0.25);
+}
+.podium-step--1 .podium-medal__disc { width: 3.1rem; height: 3.1rem; font-size: 1.45rem; }
+.podium-medal--gold .podium-medal__disc { background: var(--podium-gold); }
+.podium-medal--silver .podium-medal__disc { background: var(--podium-silver); color: #2c3140; }
+.podium-medal--bronze .podium-medal__disc { background: var(--podium-bronze); color: #fff; }
 .podium-step__names {
   display: flex;
   flex-direction: column;
   align-items: center;
+  max-width: 100%;
   font-family: var(--display);
   font-weight: 600;
   color: var(--text);
   text-align: center;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
+.podium-step--1 .podium-step__names { font-size: 1.15rem; }
 .podium-step__score {
   font-variant-numeric: tabular-nums;
   color: var(--muted);
   font-weight: 600;
+  font-size: 0.9rem;
 }
 .podium-step__block {
   display: flex;
@@ -987,24 +1039,27 @@ section p.result.correct {
   padding-top: 0.5rem;
   width: 100%;
   border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-  background: var(--surface-2);
-  color: var(--text);
   font-family: var(--display);
   font-weight: 700;
+  font-size: 1.4rem;
 }
 .podium-step--1 .podium-step__block {
-  height: 108px;
-  background: linear-gradient(180deg, var(--accent-b), #e0a300);
+  height: 112px;
+  background: var(--podium-gold);
   color: #5a3d00;
 }
 .podium-step--2 .podium-step__block {
-  height: 76px;
+  height: 80px;
+  background: var(--podium-silver);
+  color: #2c3140;
 }
 .podium-step--3 .podium-step__block {
-  height: 54px;
+  height: 56px;
+  background: var(--podium-bronze);
+  color: #fff;
 }
 @media (prefers-reduced-motion: reduce) {
-  .podium-step {
+  .podium > .podium-step {
     transition: none;
   }
 }
@@ -1179,25 +1234,14 @@ section p.overlay {
 .game-over {
   margin-top: 0.5rem;
 }
-.game-over__cta {
+.game-over__summary {
   text-align: center;
-  margin: 1.5rem 0 1rem;
-}
-.game-over__cta .cta-primary {
-  display: inline-block;
-  color: #fff;
-  background: linear-gradient(180deg, var(--accent), var(--accent-strong));
-  padding: 0.85rem 1.5rem;
-  border-radius: var(--radius-sm);
-  text-decoration: none;
   font-family: var(--display);
   font-weight: 600;
-  box-shadow: 0 10px 24px oklch(0.64 0.19 340 / 0.3);
+  margin-bottom: 0;
 }
-.game-over__cta .cta-primary:hover {
-  text-decoration: none;
-  filter: brightness(1.05);
-}
+.game-over > h1 { text-align: center; }
+.game-over__standings-title { margin-top: 1.5rem; }
 .feedback-form {
   margin-top: 1.5rem;
   padding-top: 1.25rem;
@@ -1405,7 +1449,7 @@ fieldset label.is-disabled {
   *, *::before, *::after {
     animation: none !important; transition: none !important; scroll-behavior: auto !important;
   }
-  .podium-step { opacity: 1; transform: none; }
+  .podium > .podium-step { opacity: 1; transform: none; }
 }
 
 /* Personal end-of-game recap */
@@ -1669,15 +1713,56 @@ fieldset label.is-disabled {
   font-weight: 600;
 }
 
-/* --- End screen: next actions grouped near the top ------------------------ */
+/* --- End screen: next actions in one centred column ---------------------- */
+/* Every action is the same width and height and lines up on one edge. Empty
+   status lines take no room, so no stray gaps open between the buttons. */
 .game-over__actions {
-  display: grid;
-  gap: 0.5rem;
-  margin-block: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  max-width: 22rem;
+  margin: 1rem auto 1.25rem;
 }
-.game-over__actions .share-result,
-.game-over__actions .game-over__cta,
-.game-over__actions section { margin: 0; }
+.game-over__actions > *,
+.game-over__actions p { margin: 0; }
+.game-over__actions p:not(:empty) {
+  margin: 0.1rem 0 0.4rem;
+  text-align: center;
+  font-size: 0.95rem;
+}
+.game-over__actions button,
+.game-over__new-game {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 50px;
+  margin: 0.3rem 0;
+  padding: 0.75rem 1.2rem;
+  border-radius: var(--radius-sm);
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 1rem;
+  line-height: 1.2;
+  text-align: center;
+}
+/* Play again leads; Share and Start a new game are quieter. */
+.game-over__actions .share-result button,
+.game-over__new-game {
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1.5px solid var(--border);
+  box-shadow: none;
+}
+.game-over__new-game:hover {
+  text-decoration: none;
+  filter: brightness(1.04);
+}
+.game-over__actions .share-result button:disabled {
+  color: var(--muted);
+}
 
 /* --- Live connection notice ----------------------------------------------- */
 .connection-notice:empty {
