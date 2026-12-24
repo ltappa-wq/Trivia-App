@@ -231,9 +231,13 @@ describe("answer-anchored duplicate detection (U4)", () => {
       const out = await generateQuestions(mcParams, { apiKey: "k", fetchImpl }, franceBank());
 
       expect(out).toHaveLength(3);
-      // The anchor must actually be doing the narrowing — if this fires, every
-      // candidate is being compared against the bank and the anchor is decorative.
-      expect(spy).not.toHaveBeenCalled();
+      // The anchor must actually be doing the narrowing — if a call ever passes
+      // banked prompts, every candidate is being compared against the bank and
+      // the anchor is decorative. (The in-game similarity check compares only
+      // this game's own prompts, so it may call the helper without bank rows.)
+      for (const [, compared] of spy.mock.calls) {
+        expect(compared).not.toContain("what is the capital of france");
+      }
     } finally {
       spy.mockRestore();
     }

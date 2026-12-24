@@ -10,7 +10,7 @@ Use the release checkout containing the PR's migrations. Read its migration SQL
 and deployment notes, confirm the target project in the Supabase dashboard, and
 confirm a usable backup/restore plan before production changes. Apply files in
 `supabase/migrations/` by ascending filename number, starting with `0001` for a
-new project. The current sequence ends at `0027_remove_player.sql`. Apply
+new project. The current sequence ends at `0028_question_dedup.sql`. Apply
 only files not already successfully applied; do not edit historical migrations.
 
 ## Supabase CLI (preferred)
@@ -340,5 +340,18 @@ only while the room is reviewing and not paused, and deletes the player; their
 answers, challenges and category suggestions go with them through the existing
 cascading foreign keys. No table, column or existing function changes.
 Run `supabase/tests/0027_remove_player.sql` only on disposable local Supabase;
+fixtures roll back. The E2E job replays every migration and runs it.
+
+## 0028: stronger duplicate-question protection
+
+Apply `0028_question_dedup.sql` manually **before merging/deploying** the
+duplicate-question change. Additive only: adds `question_bank.fact_key` (the
+fact each question tests) and `question_bank.repeat_reports`, a new
+`repeat_reports` table (RLS on, no client access), and a service-role-only
+`report_repeat(text)` RPC that records one "seen this before" per person per
+question during review. No existing function or column changes. If the code
+ships first, generation still works: it falls back to reading and writing the
+bank without `fact_key`, and reported repeats are simply empty.
+Run `supabase/tests/0028_question_dedup.sql` only on disposable local Supabase;
 fixtures roll back. The E2E job replays every migration and runs it.
 

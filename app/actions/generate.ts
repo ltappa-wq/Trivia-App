@@ -10,7 +10,7 @@ import { fixtureGenerationEnabled, fixtureQuestions, fixtureSafetyFetch } from "
 import { generateQuestions } from "@/lib/generation/xai";
 import { normalizePrompt } from "@/lib/generation/dedup";
 import { normalizedAnswerKey } from "@/lib/generation/answerKey";
-import { buildBankExclusions, fetchBankEntries, type BankQueryClient } from "@/lib/generation/bankQuery";
+import { buildBankExclusions, fetchBankEntries, fetchFlaggedEntries, type BankQueryClient, type FlaggedQueryClient } from "@/lib/generation/bankQuery";
 import type { GeneratedQuestion, GenerationParams } from "@/lib/generation/schema";
 
 /**
@@ -42,11 +42,12 @@ export async function generateAndPersistQuestions(
   // silently truncated slice of the whole table. Best-effort — a bank read
   // failure logs and generates without exclusions rather than blocking a game
   // the host is waiting on.
-  const { entries } = fixture ? { entries: [] } : await fetchBankEntries(
-    supabase as unknown as BankQueryClient,
-    params.categories,
-  );
-  const exclusions = buildBankExclusions(entries);
+  const [{ entries }, flagged] = fixture ? [{ entries: [] }, []] : await Promise.all([
+    fetchBankEntries(supabase as unknown as BankQueryClient, params.categories),
+    // Questions players reported as "seen before", whatever their category.
+    fetchFlaggedEntries(supabase as unknown as FlaggedQueryClient),
+  ]);
+  const exclusions = buildBankExclusions(entries, undefined, flagged);
 
   let safetyRejections = 0;
   const questions = fixture && !params.familyFriendly ? fixtureQuestions(params, replacement?.fixtureOffset) : await generateQuestions(
@@ -59,6 +60,10 @@ export async function generateAndPersistQuestions(
       budgetMs: deadline === undefined ? budgetMs : deadline - Date.now(),
       baseUrl: process.env.XAI_BASE_URL,
       model: process.env.XAI_MODEL,
+      // Extra AI passes that cut repeats: on by default, off in fixture mode
+      // (canned questions) or when the owner turns them off to save cost.
+      planSubtopics: !fixture && !replacement && process.env.QUESTION_SUBTOPIC_PLANNING !== "off",
+      aiDuplicateCheck: !fixture && process.env.QUESTION_AI_DUPLICATE_CHECK !== "off",
     },
     exclusions,
     replacement?.existing,
@@ -110,10 +115,18 @@ export async function generateAndPersistQuestions(
     difficulty: q.difficulty,
     explanation: q.explanation ?? null,
     categories: params.categories,
+    // The fact each question tests, for meaning-level dedup in future games.
+    fact_key: q.fact ?? null,
   }));
-  const { error: bankError } = await supabase
+  let { error: bankError } = await supabase
     .from("question_bank")
     .upsert(bankRows, { onConflict: "prompt_norm", ignoreDuplicates: true });
+  // Before migration 0028 the fact column doesn't exist; bank the rest anyway.
+  if (bankError && /fact_key/.test(bankError.message)) {
+    ({ error: bankError } = await supabase
+      .from("question_bank")
+      .upsert(bankRows.map(({ fact_key: _fact, ...row }) => row), { onConflict: "prompt_norm", ignoreDuplicates: true }));
+  }
   if (bankError) {
     // Non-fatal: the game is fully playable without the bank write. Log so a
     // persistent failure is detectable rather than silently degrading dedup.
