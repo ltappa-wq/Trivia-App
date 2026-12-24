@@ -1,14 +1,14 @@
 "use client";
 // Unified end screen for host and player. Ordered so a phone shows what
-// matters first: the result and your placement, then the next actions (share,
-// play again, new game), then the podium and standings, with the recap,
-// feedback form and tip jar further down.
+// matters first: the winner on the podium and your placement, then the next
+// actions (play again, share, new game) in one column of same-width buttons,
+// then the full standings, with the recap, feedback form and tip jar further
+// down. Sounds & Haptics lives only in the settings gear in the page header.
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { GameRecap } from "@/components/GameRecap";
 import { ShareResult } from "@/components/ShareResult";
-import { SoundToggle } from "@/components/GameFeedback";
 import { gameSound } from "@/lib/sound";
 import { ordinal, rankMovement, rankedStandings } from "@/lib/roundRecap";
 import { Podium } from "@/components/Podium";
@@ -67,8 +67,11 @@ export function GameOver({
   return (
     <section className="game-over">
       <h1 ref={heading} tabIndex={-1} aria-describedby={summaryId}>Final results</h1>
-      <SoundToggle />
-      <p id={summaryId} role="status" aria-atomic="true">{label ? `${label} 🎉` : "No winner — nobody scored."}</p>
+      <p id={summaryId} className="game-over__summary" role="status" aria-atomic="true">
+        {label ? `${label} 🎉` : "No winner — nobody scored."}
+      </p>
+
+      <Podium standings={sorted} />
 
       {myRank > 0 && (
         <div className={`placement-card${iWon ? " placement-card--winner" : ""}`}>
@@ -83,17 +86,14 @@ export function GameOver({
       )}
 
       <div className="game-over__actions">
-        <ShareResult standings={standings} playerId={myPlayerId} />
         {playAgain}
-        <p className="game-over__cta">
-          <Link className="cta-primary" href="/">
-            Start a new game
-          </Link>
-        </p>
+        <ShareResult standings={standings} playerId={myPlayerId} />
+        <Link className="game-over__new-game" href="/">
+          Start a new game
+        </Link>
       </div>
 
-      <Podium standings={sorted} />
-
+      <h2 className="game-over__standings-title">Final standings</h2>
       <ol className="results-list">
         {sorted.map((p) => (
           <li

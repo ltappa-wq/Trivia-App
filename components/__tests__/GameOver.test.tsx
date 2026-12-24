@@ -80,6 +80,23 @@ describe("GameOver — standings (U7, R6)", () => {
   });
 });
 
+describe("GameOver — layout", () => {
+  it("leads with the podium, then one column of actions, and has no sound button", () => {
+    const { container } = render(
+      <GameOver standings={STANDINGS} myPlayerId="p2" roomCode="ABC123"
+        playAgain={<section><button type="button">Play again (same players)</button></section>} />,
+    );
+    expect(screen.queryByRole("button", { name: /Sounds & Haptics/ })).toBeNull();
+    const podium = screen.getByRole("list", { name: "Top finishers" });
+    const actions = container.querySelector(".game-over__actions")!;
+    // Podium comes before the actions, which come before the full standings.
+    expect(podium.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(actions.compareDocumentPosition(standingsList(container)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const labels = [...actions.querySelectorAll("button, a")].map((el) => el.textContent);
+    expect(labels).toEqual(["Play again (same players)", "Share result", "Start a new game"]);
+  });
+});
+
 describe("GameOver — personal placement (U7, R6)", () => {
   it("shows a placement card to a player who is in the standings", () => {
     render(<GameOver standings={STANDINGS} myPlayerId="p2" />);

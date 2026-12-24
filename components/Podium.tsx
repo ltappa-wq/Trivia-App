@@ -1,9 +1,11 @@
 "use client";
-// U10 / R3. End-game podium for the host shared screen. Reveals the top-three
-// steps one at a time, 3rd -> 2nd -> 1st (R3.1); tied players share a step
-// (R3.4); fewer than three scoring groups render fewer steps and nobody-scored
+// U10 / R3. End-game podium, shared by the host, player and TV end screens.
+// Reveals the top-three steps one at a time, 3rd -> 2nd -> 1st (R3.1); tied
+// players share a step and its medal (R3.4); fewer than three scoring groups
+// render fewer steps, with 1st always in the centre column, and nobody-scored
 // renders nothing (R3.3). Ranking is pure (lib/results.podium); this component
-// only sequences the reveal. The full standings still render alongside (R3.2).
+// only lays the steps out and sequences the reveal. The full standings still
+// render alongside (R3.2).
 
 import { useEffect, useMemo, useState } from "react";
 import { formatScore } from "@/lib/formatScore";
@@ -11,9 +13,11 @@ import { podium } from "@/lib/results";
 import type { LeaderboardEntry } from "@/lib/db/types";
 
 const REVEAL_STEP_MS = 900;
-const MEDALS: Record<number, string> = { 1: "🥇", 2: "🥈", 3: "🥉" };
-// 1st centered, 2nd to its left, 3rd to its right — classic podium layout.
-const VISUAL_ORDER: Record<number, number> = { 1: 2, 2: 1, 3: 3 };
+const MEDALS = {
+  1: { metal: "gold", place: "1st place" },
+  2: { metal: "silver", place: "2nd place" },
+  3: { metal: "bronze", place: "3rd place" },
+} as const;
 
 export function Podium({ standings }: { standings: LeaderboardEntry[] }) {
   const steps = useMemo(() => podium(standings), [standings]);
@@ -41,32 +45,41 @@ function PodiumReveal({ steps: initialSteps }: { steps: ReturnType<typeof podium
 
   if (steps.length === 0) return null;
 
+  // DOM order stays 1st, 2nd, 3rd for screen readers; the grid places 2nd on
+  // the left, 1st in the middle and 3rd on the right (see .podium-step--N).
   return (
-    <div className="podium" role="group" aria-label="Top finishers">
-      {steps.map((step) => (
-        <div
-          key={step.rank}
-          className={`podium-step podium-step--${step.rank}${
-            revealed.has(step.rank) ? " is-revealed" : ""
-          }`}
-          style={{ order: VISUAL_ORDER[step.rank] }}
-        >
-          <div className="podium-step__medal" aria-hidden="true">
-            {MEDALS[step.rank]}
-          </div>
-          <div className="podium-step__names">
-            {step.players.map((p) => (
-              <span key={p.id} className="podium-step__name">
-                {p.username}
-              </span>
-            ))}
-          </div>
-          <div className="podium-step__score">{formatScore(step.score)}</div>
-          <div className="podium-step__block" aria-hidden="true">
-            {step.rank}
-          </div>
-        </div>
-      ))}
-    </div>
+    <ol className="podium" aria-label="Top finishers">
+      {steps.map((step) => {
+        const medal = MEDALS[step.rank];
+        return (
+          <li
+            key={step.rank}
+            className={`podium-step podium-step--${step.rank}${
+              revealed.has(step.rank) ? " is-revealed" : ""
+            }`}
+          >
+            <span className="sr-only">{medal.place}, {medal.metal} medal: </span>
+            {/* Drawn in CSS rather than an emoji, so every device shows the same
+                gold, silver and bronze. */}
+            <span className={`podium-medal podium-medal--${medal.metal}`} aria-hidden="true">
+              <span className="podium-medal__ribbon" />
+              <span className="podium-medal__disc">{step.rank}</span>
+            </span>
+            <span className="podium-step__names">
+              {step.players.map((p, i) => (
+                <span key={p.id} className="podium-step__name">
+                  {p.username}
+                  {i < step.players.length - 1 && <span className="sr-only">, </span>}
+                </span>
+              ))}
+            </span>
+            <span className="podium-step__score">{formatScore(step.score)}</span>
+            <span className="podium-step__block" aria-hidden="true">
+              {step.rank}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }

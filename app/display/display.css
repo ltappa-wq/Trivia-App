@@ -36,9 +36,12 @@ main.tv-display {
 }
 .tv-display .countdown-ring { width: 7vw; height: 7vw; min-width: 100px; min-height: 100px; }
 .tv-display .countdown-ring__face { width: 80%; height: 80%; font-size: 2.4vw; background: #17233e; color: #fff; }
-.tv-display .podium-step { min-width: 15vw; }
 .tv-display .podium-step__names, .tv-display .podium-step__score { color: #fff; }
-.tv-display .podium-step__medal { font-size: 3vw; }
+.tv-display .podium { max-width: 64vw; gap: 2vw; }
+.tv-display .podium-medal__ribbon { width: 2.6vw; height: 1.6vw; }
+.tv-display .podium-medal__disc { width: 4.4vw; height: 4.4vw; font-size: 2vw; }
+.tv-display .podium-step--1 .podium-medal__disc { width: 5.4vw; height: 5.4vw; font-size: 2.5vw; }
+.tv-display .podium-step__block { font-size: 2.4vw; }
 .tv-display .podium-step--1 .podium-step__block { height: 12vh; }
 .tv-display .podium-step--2 .podium-step__block { height: 9vh; }
 .tv-display .podium-step--3 .podium-step__block { height: 6vh; }
