@@ -357,5 +357,18 @@
       }
     ],
     "columns": []
+  },
+  "0030_question_pool.sql": {
+    "functions": [
+      {
+        "signature": "claim_pool_questions(text[],text,text,integer)",
+        "access": "service"
+      }
+    ],
+    "columns": [
+      "question_bank.pool_status",
+      "question_bank.pool_reviewed_at",
+      "question_bank.pool_used_at"
+    ]
   }
 }

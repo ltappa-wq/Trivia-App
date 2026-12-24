@@ -10,7 +10,7 @@ Use the release checkout containing the PR's migrations. Read its migration SQL
 and deployment notes, confirm the target project in the Supabase dashboard, and
 confirm a usable backup/restore plan before production changes. Apply files in
 `supabase/migrations/` by ascending filename number, starting with `0001` for a
-new project. The current sequence ends at `0029_repeat_report_bank.sql`. Apply
+new project. The current sequence ends at `0030_question_pool.sql`. Apply
 only files not already successfully applied; do not edit historical migrations.
 
 ## Supabase CLI (preferred)
@@ -368,3 +368,16 @@ is unchanged. If the code ships first, the button falls back to the 0028 RPC,
 and generation still reads reported questions straight from `repeat_reports`.
 Run `supabase/tests/0029_repeat_report_bank.sql` only on disposable local
 Supabase; fixtures roll back. The E2E job replays every migration and runs it.
+
+## 0030: hand-checked question pool
+
+Apply `0030_question_pool.sql` manually **before merging/deploying** the
+question pool. Additive only: adds `question_bank.pool_status` ('approved',
+'rejected' or null), `pool_reviewed_at` and `pool_used_at`, a partial index on
+available approved questions, and a service-role-only
+`claim_pool_questions(text[], text, text, integer)` RPC that draws unused
+approved questions for a game and marks them used in the same statement. No
+existing function or column changes. If the code ships first, games simply draw
+nothing from the pool and the review page asks for this update.
+Run `supabase/tests/0030_question_pool.sql` only on disposable local Supabase;
+fixtures roll back. The E2E job replays every migration and runs it.

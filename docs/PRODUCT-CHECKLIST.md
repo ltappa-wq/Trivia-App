@@ -92,6 +92,7 @@ Live, Kahoot-style multiplayer trivia for a large group or a small group of frie
 - [x] After each batch, a quick AI pass drops questions that repeat earlier ones in any wording; best effort, so a failure never blocks a game (`QUESTION_AI_DUPLICATE_CHECK=off` disables it).
 - [x] A reported question's answer (and its alias forms) is never a correct answer again, in any wording.
 - [x] After each new game, older banked questions without a fact label get one, up to 150 per game, that game's categories first; best effort (`QUESTION_FACT_BACKFILL=off` disables it).
+- [x] Hand-checked question pool: the owner approves or rejects stored questions on a private page at /pool (QUESTION_POOL_PASSWORD). New games draw unused approved questions that match their categories, answer mode and difficulty first, each one only once ever; the AI writes the rest. Family-friendly games and single replacements don't use the pool (migration 0030).
 - [x] The AI's avoid-list now includes up to 150 already-used facts, reported repeats first.
 - [x] On review, anyone with a seat can tap "Seen this question before?" once per question; reported questions are excluded from every future game, whatever the categories (migration 0028).
 - [x] A report marks the banked question by its normalized prompt, or banks it if it was never banked; generation also reads reported questions straight from the reports, and checks past questions from every category, not only the game's own (migration 0029).
