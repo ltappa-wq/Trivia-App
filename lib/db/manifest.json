@@ -329,5 +329,20 @@
       }
     ],
     "columns": []
+  },
+  "0028_question_dedup.sql": {
+    "functions": [
+      {
+        "signature": "report_repeat(text)",
+        "access": "service"
+      }
+    ],
+    "columns": [
+      "question_bank.fact_key",
+      "question_bank.repeat_reports",
+      "repeat_reports.question_id",
+      "repeat_reports.player_id",
+      "repeat_reports.created_at"
+    ]
   }
 }

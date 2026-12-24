@@ -86,6 +86,12 @@ Live, Kahoot-style multiplayer trivia for a large group or a small group of frie
 - [x] Prompts are de-duplicated against a durable **question bank**: exact normalized-prompt match, plus **answer-anchored** near-duplicate detection — a candidate sharing a banked question's correct answer is rejected when its prompt is also similar, so rewordings no longer slip through.
 - [x] The bank read at generation is scoped to the categories in play and explicitly bounded, never a silently truncated slice of the table.
 - [x] Large sets use at most three concurrent AI batches, merged serially to reject sibling duplicates; generation has a bounded time budget.
+- [x] Every generated question carries a **fact label** (one sentence naming subject and answer, server-only). A question whose fact matches one already in the game, in the category bank, or in reported repeats is rejected, which also catches flipped questions ("Capital of France?" vs "Paris is the capital of which country?").
+- [x] Within a game, every new question is compared with every earlier one (not only same-answer ones), and answers like "Paris, France" / "Paris" or "The Beatles" / "Beatles" count as the same answer.
+- [x] Before writing, the AI plans distinct subtopics and batches are spread across them (one extra AI call per game; `QUESTION_SUBTOPIC_PLANNING=off` disables it).
+- [x] After each batch, a quick AI pass drops questions that repeat earlier ones in any wording; best effort, so a failure never blocks a game (`QUESTION_AI_DUPLICATE_CHECK=off` disables it).
+- [x] The AI's avoid-list now includes up to 150 already-used facts, reported repeats first.
+- [x] On review, anyone with a seat can tap "Seen this question before?" once per question; reported questions are excluded from every future game, whatever the categories (migration 0028).
 - [x] Host lobby shows accepted-question progress (e.g. **Writing questions… 36/100**) and recovers progress after reload. Progress polls use independent HTTP reads so updates continue while Start is pending. A failed progress read does not block Start/Retry; the server still enforces the generation lease. Interrupted generation can be retried without removing players.
 - [x] Provider timeouts/rate limits and insufficient valid output show distinct host messages with **Retry**.
 - [x] Short/invalid batches are **tail-regenerated** until count is met or attempts exhaust (loud failure).

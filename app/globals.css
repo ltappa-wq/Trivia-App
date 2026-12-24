@@ -1824,3 +1824,8 @@ fieldset label.is-disabled {
   }
 }
 
+
+/* --- "Seen this question before?" on review --------------------------------- */
+.repeat-report { margin-top: 0.25rem; }
+.repeat-report button { min-height: 40px; padding: 0.4rem 0.9rem; font-size: 0.95rem; }
+.repeat-report p { margin: 0.25rem 0 0; color: var(--muted); }

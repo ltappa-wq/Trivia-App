@@ -213,3 +213,22 @@ describe("buildBankExclusions (U3, R3)", () => {
     expect(avoidPrompts).toEqual([]);
   });
 });
+
+describe("fact labels in the bank read (migration 0028)", () => {
+  it("reads fact_key, and falls back to the older columns before the migration", async () => {
+    const calls: string[] = [];
+    const client = {
+      from: () => ({
+        select: (columns: string) => {
+          calls.push(columns);
+          return { overlaps: () => ({ order: () => ({ limit: async () => columns.includes("fact_key")
+            ? { data: null, error: { message: "column question_bank.fact_key does not exist" } }
+            : { data: [{ prompt: "P", prompt_norm: "p", answer_norm: "a" }], error: null } }) }) };
+        },
+      }),
+    } as unknown as BankQueryClient;
+    const result = await fetchBankEntries(client, ["science"], { log: () => {} });
+    expect(calls).toEqual(["prompt, prompt_norm, answer_norm, fact_key", "prompt, prompt_norm, answer_norm"]);
+    expect(result).toEqual({ entries: [{ prompt: "P", prompt_norm: "p", answer_norm: "a" }], failed: false });
+  });
+});

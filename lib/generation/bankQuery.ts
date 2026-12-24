@@ -31,11 +31,23 @@ export const BANK_QUERY_LIMIT = 2000;
  */
 export const MODEL_AVOID_PROMPT_CAP = 40;
 
+/**
+ * How many already-used *facts* are handed to the model as an avoid-list. Facts
+ * are one short line each, so far more fit in the same prompt budget than full
+ * questions; reported repeats go first so they are never the ones cut.
+ */
+export const MODEL_AVOID_FACT_CAP = 150;
+
+/** Ceiling on the global read of questions players reported as repeats. */
+export const FLAGGED_QUERY_LIMIT = 500;
+
 /** The bank columns duplicate detection needs. */
 export interface BankEntry {
   prompt: string;
   prompt_norm: string;
   answer_norm: string | null;
+  /** The fact the question tests (migration 0028); null on older rows. */
+  fact_key?: string | null;
 }
 
 export interface BankExclusions {
@@ -49,6 +61,10 @@ export interface BankExclusions {
   promptsByAnswer: ReadonlyMap<string, readonly string[]>;
   /** Original prompt text for the model's avoid-list, category-scoped and capped. */
   avoidPrompts: readonly string[];
+  /** Every known fact statement: the fact-label duplicate gate compares against all of them. */
+  facts?: readonly string[];
+  /** Facts for the model's avoid-list: reported repeats first, then most recent; capped. */
+  avoidFacts?: readonly string[];
 }
 
 /** Shape of a bank read result, distinguishing "nothing banked" from "read failed". */
@@ -107,15 +123,21 @@ export async function fetchBankEntries(
     return { entries: [], failed: false };
   }
 
-  const { data, error } = await client
+  const read = (columns: string) => client
     .from("question_bank")
-    .select("prompt, prompt_norm, answer_norm")
+    .select(columns)
     // Postgres array overlap: rows sharing at least one category with this game.
     .overlaps("categories", categories)
     // Deterministic and meaningful: if the limit ever binds, it keeps the most
     // recently banked questions — the ones a repeat would be most noticed on.
     .order("created_at", { ascending: false })
     .limit(limit);
+  let { data, error } = await read("prompt, prompt_norm, answer_norm, fact_key");
+  // Before migration 0028 the fact column doesn't exist; keep the older dedup
+  // working rather than losing the whole bank read.
+  if (error && /fact_key/.test(error.message)) {
+    ({ data, error } = await read("prompt, prompt_norm, answer_norm"));
+  }
 
   if (error) {
     log(`[generate] question_bank read FAILED; dedup disabled for this game: ${error.message}`);
@@ -139,12 +161,32 @@ export async function fetchBankEntries(
 export function buildBankExclusions(
   entries: readonly BankEntry[],
   avoidPromptCap: number = MODEL_AVOID_PROMPT_CAP,
+  flagged: readonly BankEntry[] = [],
+  avoidFactCap: number = MODEL_AVOID_FACT_CAP,
 ): BankExclusions {
   const seen = new Set<string>();
   const promptsByAnswer = new Map<string, string[]>();
   const avoidPrompts: string[] = [];
+  const facts: string[] = [];
+  const avoidFacts: string[] = [];
+  const factSet = new Set<string>();
+  const addFact = (fact: string | null | undefined) => {
+    if (!fact || factSet.has(fact)) return;
+    factSet.add(fact);
+    facts.push(fact);
+    if (avoidFacts.length < avoidFactCap) avoidFacts.push(fact);
+  };
+
+  // Reported repeats apply to every game, whatever its categories, and lead
+  // the avoid-lists so a cap never drops them.
+  for (const entry of flagged) {
+    if (entry.prompt_norm) seen.add(entry.prompt_norm);
+    addFact(entry.fact_key);
+    if (entry.prompt && avoidPrompts.length < avoidPromptCap) avoidPrompts.push(entry.prompt);
+  }
 
   for (const entry of entries) {
+    addFact(entry.fact_key);
     if (entry.prompt_norm) seen.add(entry.prompt_norm);
     // Null answer_norm never anchors — a row we can't key is a row that can't
     // manufacture a false match. Same for rows with no prompt_norm to compare.
@@ -158,5 +200,40 @@ export function buildBankExclusions(
     }
   }
 
-  return { seen, promptsByAnswer, avoidPrompts };
+  return { seen, promptsByAnswer, avoidPrompts, facts, avoidFacts };
+}
+
+/** The slice of the query builder the flagged-repeats read uses. Injectable for tests. */
+export interface FlaggedQueryClient {
+  from(table: string): {
+    select(columns: string): {
+      gt(column: string, value: number): {
+        order(column: string, options: { ascending: boolean }): {
+          limit(count: number): PromiseLike<{ data: BankEntry[] | null; error: { message: string } | null }>;
+        };
+      };
+    };
+  };
+}
+
+/**
+ * Questions players reported as "seen before", across all categories. Best
+ * effort: before migration 0028, or on any error, this is simply empty.
+ */
+export async function fetchFlaggedEntries(
+  client: FlaggedQueryClient,
+  options: { limit?: number; log?: (message: string) => void } = {},
+): Promise<BankEntry[]> {
+  const log = options.log ?? ((m: string) => console.error(m));
+  const { data, error } = await client
+    .from("question_bank")
+    .select("prompt, prompt_norm, answer_norm, fact_key")
+    .gt("repeat_reports", 0)
+    .order("repeat_reports", { ascending: false })
+    .limit(options.limit ?? FLAGGED_QUERY_LIMIT);
+  if (error) {
+    log(`[generate] reported-repeats read skipped: ${error.message}`);
+    return [];
+  }
+  return data ?? [];
 }

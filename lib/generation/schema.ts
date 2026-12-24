@@ -7,6 +7,7 @@
 import { randomInt } from "node:crypto";
 import type { AnswerMode, Difficulty, QuestionMode } from "@/lib/db/types";
 import { normalizeAnswer } from "./dedup";
+import { normalizeFact } from "./factKey";
 
 export interface GenerationParams {
   familyFriendly?: boolean;
@@ -19,6 +20,12 @@ export interface GenerationParams {
 export interface GeneratedQuestion {
   /** Optional enrichment; invalid provider values normalize to null. */
   explanation?: string | null;
+  /**
+   * The single fact the question tests, as a short sentence naming subject and
+   * answer ("Paris is the capital of France"). Server-only answer-key data used
+   * for duplicate detection; null when the model gave none.
+   */
+  fact?: string | null;
   prompt: string;
   mode: QuestionMode;
   /** multiple_choice only: the ordered option list. */
@@ -89,6 +96,7 @@ export function validateGeneratedQuestion(
       prompt: q.prompt.trim(), mode, options: ["True", "False"],
       correct_option: q.answer ? 0 : 1, difficulty: params.difficulty,
       explanation: normalizeExplanation(q.explanation),
+      fact: normalizeFact(q.fact),
     } };
   }
   if (mode !== "multiple_choice" && mode !== "type_answer") return { ok: false, reason: "invalid question mode" };
@@ -120,6 +128,7 @@ export function validateGeneratedQuestion(
       correct_option: correct,
       difficulty: params.difficulty,
       explanation: normalizeExplanation(q.explanation),
+      fact: normalizeFact(q.fact),
     });
     return { ok: true, question: shuffled };
   }
@@ -146,6 +155,7 @@ export function validateGeneratedQuestion(
       accepted_variants: (variants as string[]).map((v) => v.trim()),
       difficulty: params.difficulty,
       explanation: normalizeExplanation(q.explanation),
+      fact: normalizeFact(q.fact),
     },
   };
 }

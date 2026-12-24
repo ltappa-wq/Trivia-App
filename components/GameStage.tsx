@@ -17,6 +17,7 @@ import { GetReady } from "@/components/GetReady";
 import { ChallengeActions } from "@/components/ChallengeActions";
 import { QuestionStage } from "@/components/QuestionStage";
 import { ReviewStage } from "@/components/ReviewStage";
+import { RepeatReport } from "@/components/RepeatReport";
 import { formatNumber } from "@/lib/formatScore";
 import type { GamePhase } from "@/lib/gamePhase";
 import type { ChallengeKind } from "@/lib/challenge";
@@ -141,6 +142,8 @@ function GameStageContent({
           showAnswerDispute={showAnswerDispute}
           onChallenge={onChallenge}
         />
+        {/* Anyone with a seat can say they've seen it before; keyed per question. */}
+        {playerToken !== null && !phase.voided && <RepeatReport key={currentIndex} token={playerToken} />}
         {controls}
       </section>
     );

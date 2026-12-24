@@ -355,3 +355,16 @@ describe("question counter, review question and results (both roles)", () => {
     }
   });
 });
+
+describe("seen-before report on review", () => {
+  it("offers it to anyone with a seat, not to a host-only screen or on a voided question", () => {
+    render(<GameStage {...props({ phase: { phase: "review", voided: false } })} />);
+    expect(screen.getByRole("button", { name: "Seen this question before?" })).toBeTruthy();
+    cleanup();
+    render(<GameStage {...props({ ...asHostOnly, phase: { phase: "review", voided: false } })} />);
+    expect(screen.queryByRole("button", { name: "Seen this question before?" })).toBeNull();
+    cleanup();
+    render(<GameStage {...props({ phase: { phase: "review", voided: true } })} />);
+    expect(screen.queryByRole("button", { name: "Seen this question before?" })).toBeNull();
+  });
+});

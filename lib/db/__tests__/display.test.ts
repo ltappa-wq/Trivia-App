@@ -19,7 +19,7 @@ describe("R21 SQL role audit across every latest resolve_token caller", () => {
   it("has an explicit audit entry for every resolver consumer (new callers fail closed in this audit)", () => {
     expect([...definitions].filter(([, body]) => body.includes("public.resolve_token(p_token)")).map(([name]) => name).sort()).toEqual([
       "answer_distribution", "answer_progress", "auto_advance_question", "close_question", "game_recap", "hydrate_game_state",
-      "list_category_suggestions", "list_open_challenges", "question_results", "remove_player", "reveal_answer", "set_review_auto_advance",
+      "list_category_suggestions", "list_open_challenges", "question_results", "remove_player", "report_repeat", "reveal_answer", "set_review_auto_advance",
     ]);
   });
   for (const name of ["close_question", "auto_advance_question"]) it(`${name} rejects display and unknown roles before any mutation`, () => {
