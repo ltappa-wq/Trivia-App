@@ -370,5 +370,11 @@
       "question_bank.pool_reviewed_at",
       "question_bank.pool_used_at"
     ]
+  },
+  "0031_pool_new_questions.sql": {
+    "functions": [],
+    "columns": [
+      "question_bank.pool_candidate"
+    ]
   }
 }

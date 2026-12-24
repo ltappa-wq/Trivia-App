@@ -5,7 +5,9 @@
 // QUESTION_POOL_PASSWORD on the server. The password stays in this page only.
 
 import { useState } from "react";
-import { listPool, setPoolStatus, type PoolItem, type PoolPage, type PoolView } from "@/app/actions/questionPool";
+import { listPool, setPoolStatus, writePoolQuestions, type PoolItem, type PoolPage, type PoolView } from "@/app/actions/questionPool";
+import { CATEGORIES, DIFFICULTIES } from "@/lib/gameConfig";
+import type { Difficulty, QuestionMode } from "@/lib/db/types";
 
 const VIEWS: Array<{ id: PoolView; label: string }> = [
   { id: "unreviewed", label: "To review" },
@@ -27,6 +29,28 @@ export default function PoolReviewPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [hasMore, setHasMore] = useState(false);
+  const [category, setCategory] = useState("General Knowledge");
+  const [difficulty, setDifficulty] = useState<Difficulty>("easy");
+  const [mode, setMode] = useState<QuestionMode>("multiple_choice");
+  const [count, setCount] = useState(10);
+  const [writing, setWriting] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  async function write() {
+    if (!entered) return;
+    setWriting(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const { written } = await writePoolQuestions(entered, { category, difficulty, mode, count });
+      setNotice(written === 1 ? "1 new question is ready to review." : `${written} new questions are ready to review.`);
+      await load(entered, "unreviewed");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not write questions");
+    } finally {
+      setWriting(false);
+    }
+  }
 
   async function load(pw: string, which: PoolView, offset = 0) {
     setBusy(true);
@@ -66,7 +90,7 @@ export default function PoolReviewPage() {
     return (
       <main className="pool">
         <h1>Question pool</h1>
-        <p>Approve questions the app has already asked. New games use approved questions first, and each one only once.</p>
+        <p>Have the AI write new questions nobody has been asked, then approve the good ones. New games use approved questions first, and each one only once.</p>
         <form onSubmit={(e) => { e.preventDefault(); if (password) void load(password, "unreviewed"); }}>
           <label htmlFor="pool-password">Review password</label>
           <input id="pool-password" type="password" autoComplete="current-password" value={password}
@@ -86,6 +110,28 @@ export default function PoolReviewPage() {
           {page.counts.available} approved and unused · {page.counts.approved} approved in all · {page.counts.unreviewed} to review · {page.counts.rejected} rejected
         </p>
       )}
+      <form className="pool__write" onSubmit={(e) => { e.preventDefault(); void write(); }}>
+        <h2>Write new questions</h2>
+        <label htmlFor="pool-category">Category</label>
+        <input id="pool-category" list="pool-categories" value={category} maxLength={40}
+          onChange={(e) => setCategory(e.target.value)} />
+        <datalist id="pool-categories">
+          {CATEGORIES.map((c) => <option key={c} value={c} />)}
+        </datalist>
+        <label htmlFor="pool-difficulty">Difficulty</label>
+        <select id="pool-difficulty" value={difficulty} onChange={(e) => setDifficulty(e.target.value as Difficulty)}>
+          {DIFFICULTIES.map((d) => <option key={d} value={d}>{d[0]!.toUpperCase() + d.slice(1)}</option>)}
+        </select>
+        <label htmlFor="pool-mode">Answer type</label>
+        <select id="pool-mode" value={mode} onChange={(e) => setMode(e.target.value as QuestionMode)}>
+          {Object.entries(MODE_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+        <label htmlFor="pool-count">How many (up to 25)</label>
+        <input id="pool-count" type="number" min={1} max={25} value={count}
+          onChange={(e) => setCount(Math.max(1, Math.min(25, Number(e.target.value) || 1)))} />
+        <button type="submit" disabled={writing || busy || !category.trim()}>{writing ? "Writing… this can take a minute" : "Write new questions"}</button>
+        {notice && <p role="status">{notice}</p>}
+      </form>
       <nav className="pool__tabs" aria-label="Which questions">
         {VIEWS.map((v) => (
           <button key={v.id} type="button" className={v.id === view ? undefined : "ghost"} aria-pressed={v.id === view}

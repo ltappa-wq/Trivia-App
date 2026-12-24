@@ -10,7 +10,7 @@ Use the release checkout containing the PR's migrations. Read its migration SQL
 and deployment notes, confirm the target project in the Supabase dashboard, and
 confirm a usable backup/restore plan before production changes. Apply files in
 `supabase/migrations/` by ascending filename number, starting with `0001` for a
-new project. The current sequence ends at `0030_question_pool.sql`. Apply
+new project. The current sequence ends at `0031_pool_new_questions.sql`. Apply
 only files not already successfully applied; do not edit historical migrations.
 
 ## Supabase CLI (preferred)
@@ -381,3 +381,15 @@ existing function or column changes. If the code ships first, games simply draw
 nothing from the pool and the review page asks for this update.
 Run `supabase/tests/0030_question_pool.sql` only on disposable local Supabase;
 fixtures roll back. The E2E job replays every migration and runs it.
+
+## 0031: the question pool holds only new questions
+
+Apply `0031_pool_new_questions.sql` manually **before merging/deploying** the
+"Write new questions" change. Adds `question_bank.pool_candidate` (true for a
+question written for the pool, default false) and replaces
+`claim_pool_questions` with the same function that also requires
+`pool_candidate`, so questions games already asked are never drawn. Same
+signature and permissions. If the code ships first, writing new questions fails
+with a message asking for this update, and games draw from the pool as before.
+Run `supabase/tests/0031_pool_new_questions.sql` only on disposable local
+Supabase; fixtures roll back. The E2E job replays every migration and runs it.

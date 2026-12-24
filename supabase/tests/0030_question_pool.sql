@@ -16,6 +16,8 @@ begin
            ('Not reviewed?','not reviewed','multiple_choice',array['A','B'],0,'easy',array['Geography'],null);
   insert into question_bank(prompt,prompt_norm,mode,options,correct_option,difficulty,categories,pool_status,repeat_reports)
     values ('Reported?','reported one','multiple_choice',array['A','B'],0,'easy',array['Geography'],'approved',1);
+  -- Fixtures run against every migration; since 0031 only pool candidates are drawn.
+  update question_bank set pool_candidate = true;
 
   -- Only approved, unused, unreported questions of that mode, level and category (any case).
   select count(*) into n from claim_pool_questions(array['GEOGRAPHY'], 'multiple_choice', 'easy', 10);
