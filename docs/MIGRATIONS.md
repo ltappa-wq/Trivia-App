@@ -10,7 +10,7 @@ Use the release checkout containing the PR's migrations. Read its migration SQL
 and deployment notes, confirm the target project in the Supabase dashboard, and
 confirm a usable backup/restore plan before production changes. Apply files in
 `supabase/migrations/` by ascending filename number, starting with `0001` for a
-new project. The current sequence ends at `0028_question_dedup.sql`. Apply
+new project. The current sequence ends at `0029_repeat_report_bank.sql`. Apply
 only files not already successfully applied; do not edit historical migrations.
 
 ## Supabase CLI (preferred)
@@ -355,3 +355,16 @@ bank without `fact_key`, and reported repeats are simply empty.
 Run `supabase/tests/0028_question_dedup.sql` only on disposable local Supabase;
 fixtures roll back. The E2E job replays every migration and runs it.
 
+
+## 0029: "seen this before" always marks the banked question
+
+Apply `0029_repeat_report_bank.sql` manually **before merging/deploying** the
+repeat-report fix. Additive only: two new service-role-only RPCs.
+`report_question_repeat(text)` records a "seen this before" exactly as
+`report_repeat` does and returns the question id. `mark_bank_repeat(uuid, text,
+text)` adds the report to the bank row with the server-normalized prompt, or
+banks the question with one report if it has no row. `report_repeat` from 0028
+is unchanged. If the code ships first, the button falls back to the 0028 RPC,
+and generation still reads reported questions straight from `repeat_reports`.
+Run `supabase/tests/0029_repeat_report_bank.sql` only on disposable local
+Supabase; fixtures roll back. The E2E job replays every migration and runs it.

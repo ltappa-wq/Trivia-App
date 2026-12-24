@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { factSimilarity, isDuplicateFact, normalizeFact } from "../factKey";
 import { answerAliases } from "../answerAliases";
 import { aiDuplicateFilter, buildMessages, generateQuestions, planSubtopics } from "../xai";
-import { buildBankExclusions, fetchFlaggedEntries, type FlaggedQueryClient } from "../bankQuery";
+import { buildBankExclusions, fetchFlaggedEntries, fetchReportedQuestions, type FlaggedQueryClient, type ReportedQueryClient } from "../bankQuery";
 import type { BankExclusions } from "../bankQuery";
 import type { GenerationParams } from "../schema";
 
@@ -144,5 +144,30 @@ describe("reported repeats", () => {
     const limit = vi.fn(async () => ({ data: null, error: { message: "column repeat_reports does not exist" } }));
     const client = { from: () => ({ select: () => ({ gt: () => ({ order: () => ({ limit }) }) }) }) } as unknown as FlaggedQueryClient;
     expect(await fetchFlaggedEntries(client, { log: () => {} })).toEqual([]);
+  });
+  it("anchor rewordings, so the same answer with similar wording is rejected", async () => {
+    const ex = buildBankExclusions([], 40,
+      [{ prompt: "What is the capital of Australia?", prompt_norm: "what is the capital of australia", answer_norm: "canberra" }]);
+    expect(ex.promptsByAnswer.get("canberra")).toEqual(["what is the capital of australia"]);
+    const fetchImpl = scripted([
+      { questions: [mcq("Which city is the capital of Australia?", "Canberra"),
+        mcq("Largest ocean?", "Pacific"), mcq("Longest river?", "Nile")] },
+    ]);
+    const out = await generateQuestions(params, { apiKey: "k", fetchImpl }, ex);
+    expect(out.map((q) => q.prompt)).toEqual(["Largest ocean?", "Longest river?"]);
+  });
+  it("are also read straight from the reports, so an unmarked bank row can't hide one", async () => {
+    const limit = vi.fn(async () => ({ data: [
+      { questions: { prompt: "What is the capital of Australia??", mode: "multiple_choice", options: ["Sydney", "Canberra"], correct_option: 1, accepted_variants: null } },
+      { questions: null },
+    ], error: null }));
+    const select = vi.fn(() => ({ order: () => ({ limit }) }));
+    const client = { from: vi.fn(() => ({ select })) } as unknown as ReportedQueryClient;
+    expect(await fetchReportedQuestions(client, { log: () => {} })).toEqual([
+      { prompt: "What is the capital of Australia??", prompt_norm: "what is the capital of australia", answer_norm: "canberra", fact_key: null },
+    ]);
+    expect(client.from).toHaveBeenCalledWith("repeat_reports");
+    const broken = { from: () => ({ select: () => ({ order: () => ({ limit: async () => ({ data: null, error: { message: "relation does not exist" } }) }) }) }) } as unknown as ReportedQueryClient;
+    expect(await fetchReportedQuestions(broken, { log: () => {} })).toEqual([]);
   });
 });

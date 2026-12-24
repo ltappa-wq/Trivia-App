@@ -92,6 +92,7 @@ Live, Kahoot-style multiplayer trivia for a large group or a small group of frie
 - [x] After each batch, a quick AI pass drops questions that repeat earlier ones in any wording; best effort, so a failure never blocks a game (`QUESTION_AI_DUPLICATE_CHECK=off` disables it).
 - [x] The AI's avoid-list now includes up to 150 already-used facts, reported repeats first.
 - [x] On review, anyone with a seat can tap "Seen this question before?" once per question; reported questions are excluded from every future game, whatever the categories (migration 0028).
+- [x] A report marks the banked question by its normalized prompt, or banks it if it was never banked; generation also reads reported questions straight from the reports, and checks past questions from every category, not only the game's own (migration 0029).
 - [x] Host lobby shows accepted-question progress (e.g. **Writing questions… 36/100**) and recovers progress after reload. Progress polls use independent HTTP reads so updates continue while Start is pending. A failed progress read does not block Start/Retry; the server still enforces the generation lease. Interrupted generation can be retried without removing players.
 - [x] Provider timeouts/rate limits and insufficient valid output show distinct host messages with **Retry**.
 - [x] Short/invalid batches are **tail-regenerated** until count is met or attempts exhaust (loud failure).

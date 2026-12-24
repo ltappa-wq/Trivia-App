@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  BANK_PAGE_SIZE,
   BANK_QUERY_LIMIT,
   MODEL_AVOID_PROMPT_CAP,
   buildBankExclusions,
@@ -9,52 +10,43 @@ import {
 } from "../bankQuery";
 
 // U3 / R3. The point of this unit is that the exclusion set is *knowable*:
-// scoped to the categories in play, ordered deterministically, and bounded by a
+// covering every category, ordered deterministically, paged, and bounded by a
 // limit we chose. The old unbounded select could not tell a small bank from a
 // truncated one, so these tests assert the query shape itself, not just results.
 
 interface Recorded {
   table?: string;
-  columns?: string;
-  overlapsColumn?: string;
-  overlapsValues?: readonly string[];
-  orderColumn?: string;
-  orderAscending?: boolean;
-  limit?: number;
+  columns: string[];
+  orders: Array<[string, boolean]>;
+  ranges: Array<[number, number]>;
 }
 
+/** Serves `rows` page by page through .range(), the way PostgREST does. */
 function fakeClient(result: {
   data?: BankEntry[] | null;
   error?: { message: string } | null;
 }): { client: BankQueryClient; recorded: Recorded } {
-  const recorded: Recorded = {};
+  const recorded: Recorded = { columns: [], orders: [], ranges: [] };
   const client: BankQueryClient = {
     from(table) {
       recorded.table = table;
       return {
         select(columns) {
-          recorded.columns = columns;
-          return {
-            overlaps(column, values) {
-              recorded.overlapsColumn = column;
-              recorded.overlapsValues = values;
-              return {
-                order(column, options) {
-                  recorded.orderColumn = column;
-                  recorded.orderAscending = options.ascending;
-                  return {
-                    limit(count) {
-                      recorded.limit = count;
-                      return Promise.resolve({
-                        data: result.data ?? null,
-                        error: result.error ?? null,
-                      });
-                    },
-                  };
-                },
-              };
+          recorded.columns.push(columns);
+          const ordered = {
+            order(column: string, options: { ascending: boolean }) {
+              recorded.orders.push([column, options.ascending]);
+              return ordered;
+            },
+            range(from: number, to: number) {
+              recorded.ranges.push([from, to]);
+              return Promise.resolve({
+                data: result.data ? result.data.slice(from, to + 1) : null,
+                error: result.error ?? null,
+              });
             },
           };
+          return ordered;
         },
       };
     },
@@ -70,45 +62,54 @@ function entry(over: Partial<BankEntry> & { prompt_norm: string }): BankEntry {
   };
 }
 
-describe("fetchBankEntries (U3, R3)", () => {
-  it("scopes the read to the categories in play via array overlap", async () => {
+describe("fetchBankEntries (every category)", () => {
+  it("reads the whole bank, not just the categories in play", async () => {
     const { client, recorded } = fakeClient({ data: [] });
-    await fetchBankEntries(client, ["science", "music"], { log: () => {} });
+    await fetchBankEntries(client, { log: () => {} });
 
     expect(recorded.table).toBe("question_bank");
-    expect(recorded.overlapsColumn).toBe("categories");
-    expect(recorded.overlapsValues).toEqual(["science", "music"]);
+    expect(recorded.columns[0]).toContain("categories");
   });
 
   it("selects answer_norm alongside the prompt so U4 needs no second round trip", async () => {
     const { client, recorded } = fakeClient({ data: [] });
-    await fetchBankEntries(client, ["science"], { log: () => {} });
+    await fetchBankEntries(client, { log: () => {} });
 
-    expect(recorded.columns).toContain("answer_norm");
-    expect(recorded.columns).toContain("prompt_norm");
-    expect(recorded.columns).toContain("prompt");
+    expect(recorded.columns[0]).toContain("answer_norm");
+    expect(recorded.columns[0]).toContain("prompt_norm");
+    expect(recorded.columns[0]).toContain("prompt");
   });
 
-  it("applies a deterministic most-recent-first order and an explicit limit", async () => {
+  it("orders newest first with a tie-break and pages within an explicit limit", async () => {
     const { client, recorded } = fakeClient({ data: [] });
-    await fetchBankEntries(client, ["science"], { log: () => {} });
+    await fetchBankEntries(client, { log: () => {} });
 
-    expect(recorded.orderColumn).toBe("created_at");
-    expect(recorded.orderAscending).toBe(false);
-    expect(recorded.limit).toBe(BANK_QUERY_LIMIT);
+    expect(recorded.orders).toEqual([["created_at", false], ["id", true]]);
+    expect(recorded.ranges).toEqual([[0, BANK_PAGE_SIZE - 1]]);
+    expect(BANK_QUERY_LIMIT).toBeGreaterThan(BANK_PAGE_SIZE);
+  });
+
+  it("pages past the per-request cap until a short page", async () => {
+    const rows = Array.from({ length: 7 }, (_, i) => entry({ prompt_norm: `q${i}` }));
+    const { client, recorded } = fakeClient({ data: rows });
+
+    const result = await fetchBankEntries(client, { pageSize: 3, log: () => {} });
+
+    expect(result.entries.map((e) => e.prompt_norm)).toEqual(rows.map((r) => r.prompt_norm));
+    expect(recorded.ranges).toEqual([[0, 2], [3, 5], [6, 8]]);
   });
 
   it("returns exactly the limit and says so when the bank is larger than the bound", async () => {
-    const oversized = Array.from({ length: 5 }, (_, i) => entry({ prompt_norm: `q${i}` }));
-    const { client } = fakeClient({ data: oversized });
+    const oversized = Array.from({ length: 8 }, (_, i) => entry({ prompt_norm: `q${i}` }));
+    const { client, recorded } = fakeClient({ data: oversized });
     const log = vi.fn();
 
-    const result = await fetchBankEntries(client, ["science"], { limit: 5, log });
+    const result = await fetchBankEntries(client, { limit: 5, pageSize: 3, log });
 
     expect(result.entries).toHaveLength(5);
+    expect(recorded.ranges).toEqual([[0, 2], [3, 4]]);
     expect(result.failed).toBe(false);
-    // A bound that binds must be visible — this is the state the old code
-    // could not distinguish from a small bank.
+    // A bound that binds must be visible.
     expect(log).toHaveBeenCalledWith(expect.stringContaining("hit the 5-row limit"));
   });
 
@@ -116,7 +117,7 @@ describe("fetchBankEntries (U3, R3)", () => {
     const { client } = fakeClient({ error: { message: "connection reset" } });
     const log = vi.fn();
 
-    const result = await fetchBankEntries(client, ["science"], { log });
+    const result = await fetchBankEntries(client, { log });
 
     expect(result.entries).toEqual([]);
     expect(result.failed).toBe(true);
@@ -128,23 +129,11 @@ describe("fetchBankEntries (U3, R3)", () => {
     const { client } = fakeClient({ data: [] });
     const log = vi.fn();
 
-    const result = await fetchBankEntries(client, ["science"], { log });
+    const result = await fetchBankEntries(client, { log });
 
     expect(result.entries).toEqual([]);
     expect(result.failed).toBe(false);
     expect(log).not.toHaveBeenCalled();
-  });
-
-  it("refuses to read at all when there are no categories to scope to", async () => {
-    const { client, recorded } = fakeClient({ data: [] });
-    const log = vi.fn();
-
-    const result = await fetchBankEntries(client, [], { log });
-
-    // An unscoped read is the failure mode this unit removes.
-    expect(recorded.table).toBeUndefined();
-    expect(result).toEqual({ entries: [], failed: false });
-    expect(log).toHaveBeenCalledWith(expect.stringContaining("no categories"));
   });
 });
 
@@ -221,14 +210,32 @@ describe("fact labels in the bank read (migration 0028)", () => {
       from: () => ({
         select: (columns: string) => {
           calls.push(columns);
-          return { overlaps: () => ({ order: () => ({ limit: async () => columns.includes("fact_key")
-            ? { data: null, error: { message: "column question_bank.fact_key does not exist" } }
-            : { data: [{ prompt: "P", prompt_norm: "p", answer_norm: "a" }], error: null } }) }) };
+          const ordered = {
+            order: () => ordered,
+            range: async () => columns.includes("fact_key")
+              ? { data: null, error: { message: "column question_bank.fact_key does not exist" } }
+              : { data: [{ prompt: "P", prompt_norm: "p", answer_norm: "a" }], error: null },
+          };
+          return ordered;
         },
       }),
     } as unknown as BankQueryClient;
-    const result = await fetchBankEntries(client, ["science"], { log: () => {} });
-    expect(calls).toEqual(["prompt, prompt_norm, answer_norm, fact_key", "prompt, prompt_norm, answer_norm"]);
+    const result = await fetchBankEntries(client, { log: () => {} });
+    expect(calls).toEqual(["prompt, prompt_norm, answer_norm, categories, fact_key", "prompt, prompt_norm, answer_norm, categories"]);
     expect(result).toEqual({ entries: [{ prompt: "P", prompt_norm: "p", answer_norm: "a" }], failed: false });
+  });
+});
+
+describe("avoid-lists across every category", () => {
+  it("put the categories in play first, then fill from other categories", () => {
+    const ex = buildBankExclusions([
+      { prompt: "Other?", prompt_norm: "other", answer_norm: "o", categories: ["Music"], fact_key: "Other fact" },
+      { prompt: "Mine?", prompt_norm: "mine", answer_norm: "m", categories: ["Geography"], fact_key: "Mine fact" },
+    ], 40, [], 150, { categories: ["geography"] });
+    expect(ex.avoidPrompts).toEqual(["Mine?", "Other?"]);
+    expect(ex.avoidFacts).toEqual(["Mine fact", "Other fact"]);
+    // The gates see everything regardless.
+    expect(ex.seen.has("other")).toBe(true);
+    expect(ex.promptsByAnswer.get("o")).toEqual(["other"]);
   });
 });
