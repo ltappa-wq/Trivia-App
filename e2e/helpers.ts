@@ -98,3 +98,9 @@ export async function playerJoin(
 export async function answerFirstOption(page: Page): Promise<void> {
   await page.locator("section ul li button").first().click();
 }
+
+/** Opens the settings gear (host TV display controls, Sounds & Haptics) if it is closed. */
+export async function openSettings(page: Page): Promise<void> {
+  const gear = page.getByRole("button", { name: "Settings" });
+  if ((await gear.getAttribute("aria-expanded")) !== "true") await gear.click();
+}

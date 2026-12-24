@@ -1,4 +1,5 @@
 "use client";
+import { TILE_SHAPES } from "@/lib/answerShapes";
 import { useEffect, useRef } from "react";
 import { focusPhase, phaseAnnouncement } from "@/lib/accessibility";
 import type { AnswerDistribution, HydratedState, LeaderboardEntry, QuestionResults, RevealedAnswer } from "@/lib/db/types";
@@ -55,15 +56,14 @@ export function DisplayStage({ state, token, origin, offset, remaining, reveal, 
       {questionMultiplier(game) === 2 && <p>Double points!</p>}
       {remaining !== null && <Countdown remaining={remaining} total={answerTimerMs(game, question)} />}
       {question.voided ? <p>This question was voided.</p> : <>
-        {question.mode !== "type_answer" ? <ol className="tv-options">{question.options?.map((option, i) => <li key={i}><strong>{String.fromCharCode(65 + i)}</strong> {option}</li>)}</ol> : <p>Type your answer on your phone.</p>}
+        {question.mode !== "type_answer" ? <ol className={`tv-options answer-quad${question.mode === "true_false" ? " answer-quad--two" : ""}`}>{question.options?.map((option, i) => <li key={i}><span className="answer-tile__shape" aria-hidden="true">{TILE_SHAPES[i % TILE_SHAPES.length]}</span><strong>{String.fromCharCode(65 + i)}</strong> <span className="answer-tile__text">{option}</span></li>)}</ol> : <p>Type your answer on your phone.</p>}
         <AnswerProgress state={state} token={token} />
         {remaining === 0 && <p>Time’s up — waiting for review.</p>}
       </>}
     </section>}
     {phase === "review" && <div className="tv-review">
       <section><h1 tabIndex={-1}>{question?.prompt}</h1><ReviewStage voided={question?.voided ?? false}
-        reveal={currentReveal} distribution={currentDist} results={currentResults} isHost canChallenge={false}
-        challenging={false} challengeError={null} showAnswerDispute={false} onChallenge={() => {}} />
+        reveal={currentReveal} distribution={currentDist} results={currentResults} isHost />
       </section>
       <section><h2>Round leaderboard</h2><RoundLeaderboard standings={leaderboard} baseline={baseline} reviewing pageStart={boardPage.start} pageSize={boardSize} />{pageNotice}</section>
     </div>}

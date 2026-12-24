@@ -23,7 +23,14 @@
   --accent-strong: #8d1c63;
   --accent-soft: #f5f2fb;
   --accent-b: oklch(0.8 0.15 95); /* gold — 1st place / celebration */
-  --blue: oklch(0.62 0.16 250); /* 2nd answer-tile color */
+  --blue: oklch(0.62 0.16 250);
+  /* Answer quadrant: red, yellow, blue, green, in option order everywhere. */
+  --quad-red: #d32637;
+  --quad-yellow: #f2c200;
+  --quad-blue: #1f63c6;
+  --quad-green: #17803a;
+  --quad-ink: #ffffff;
+  --quad-ink-on-yellow: #201c33;
   /* Semantic */
   --success: oklch(0.7 0.17 150);
   --success-strong: #226b3b;
@@ -209,21 +216,7 @@ li button:hover {
   line-height: 1;
   color: var(--tile-color, var(--accent));
 }
-.answer-tiles li:nth-child(1) button {
-  --tile-color: var(--accent);
-}
-.answer-tiles li:nth-child(2) button {
-  --tile-color: var(--blue);
-}
-.answer-tiles li:nth-child(3) button {
-  --tile-color: var(--accent-b);
-}
-.answer-tiles li:nth-child(4) button {
-  --tile-color: var(--success);
-}
-.answer-tiles li button:hover {
-  border-color: var(--tile-color);
-}
+/* Per-answer colors live on the quadrant's list items (.answer-quad below). */
 
 /* --- Leaderboard / roster / results lists ------------------------------- */
 section ol li,
@@ -799,10 +792,10 @@ section p.result.wrong {
   gap: 0.35rem 0.9rem;
   align-items: center;
 }
-.answer-dist__row:nth-child(1) { --bar-color: var(--accent); --tile-color: var(--accent); }
-.answer-dist__row:nth-child(2) { --bar-color: var(--blue); --tile-color: var(--blue); }
-.answer-dist__row:nth-child(3) { --bar-color: #916600; --tile-color: var(--accent-b); }
-.answer-dist__row:nth-child(4) { --bar-color: var(--success-strong); --tile-color: var(--success); }
+.answer-dist__row:nth-child(1) { --bar-color: var(--quad-red); --tile-color: var(--quad-red); }
+.answer-dist__row:nth-child(2) { --bar-color: #9a7800; --tile-color: var(--quad-yellow); }
+.answer-dist__row:nth-child(3) { --bar-color: var(--quad-blue); --tile-color: var(--quad-blue); }
+.answer-dist__row:nth-child(4) { --bar-color: var(--quad-green); --tile-color: var(--quad-green); }
 .answer-dist__label {
   grid-column: 1 / -1;
   display: flex;
@@ -1427,8 +1420,6 @@ fieldset label.is-disabled {
 .question-review__list > li { display: block; }
 
 /* Binary questions keep two generous, keyboard-accessible tiles. */
-.answer-tiles--true-false { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.answer-tiles--true-false button { min-height: 7rem; }
 
 /* Optional, quiet end-of-game support links. */
 .tip-jar {
@@ -1542,13 +1533,6 @@ fieldset label.is-disabled {
 .play-header--compact p {
   margin: 0;
   font-size: 0.85rem;
-}
-.play-header--compact .sound-toggle {
-  margin-block: 0;
-  margin-left: auto;
-  min-height: 36px;
-  padding: 0.3rem 0.65rem;
-  font-size: 0.8rem;
 }
 .play-view--live .stage { margin-top: 0; }
 
@@ -1829,3 +1813,148 @@ fieldset label.is-disabled {
 .repeat-report { margin-top: 0.25rem; }
 .repeat-report button { min-height: 40px; padding: 0.4rem 0.9rem; font-size: 0.95rem; }
 .repeat-report p { margin: 0.25rem 0 0; color: var(--muted); }
+
+
+/* --- Game header: room, progress and the settings gear ---------------------- */
+.game-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+.game-header__text { flex: 1; min-width: 0; }
+.game-header__text p { margin: 0; }
+.game-header__progress { font-weight: 600; color: var(--text); }
+.settings { position: relative; flex: none; margin-left: auto; }
+.settings__toggle {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  margin: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.45rem;
+  line-height: 1;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1.5px solid var(--border);
+  box-shadow: none;
+}
+.settings__toggle[aria-expanded="true"] { border-color: var(--accent); }
+.settings__panel {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 20;
+  width: min(20rem, 86vw);
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.9rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow);
+}
+.settings__panel[hidden] { display: none; }
+.settings__title { margin: 0; font-family: var(--display); font-weight: 600; color: var(--text); }
+.settings__panel button { width: 100%; margin: 0; }
+.settings__panel .display-link { margin: 0; display: grid; gap: 0.5rem; }
+.settings__panel .display-link p { margin: 0; font-size: 0.9rem; }
+
+/* Live screens: less chrome above the question. */
+main.play-view--live,
+main.host-view--live {
+  margin-top: 0.5rem;
+  margin-bottom: 1rem;
+  padding-top: 0.75rem;
+}
+.host-view--live .game-header,
+.play-header--compact {
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.5rem;
+}
+.host-view--live .game-header h1 { font-size: clamp(1.3rem, 3vw, 1.8rem); margin: 0; }
+.play-view--live { --live-chrome: 5.75rem; }
+.host-view--live { --live-chrome: 7.25rem; }
+
+/* --- Question screen: question at the top, answers fill the rest ---------- */
+.stage--question {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: calc(100svh - var(--live-chrome, 6rem));
+}
+.stage--question > h2[data-question-heading] {
+  margin: 0;
+  font-size: clamp(1.3rem, 2.4vh + 1vw, 2.8rem);
+  line-height: 1.2;
+}
+.stage--question > .answer-quad {
+  flex: 1 1 auto;
+  min-height: 11rem;
+}
+
+/* --- Answer quadrant: one colored section per choice ------------------------ */
+.answer-quad {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(4.5rem, 1fr);
+  gap: 0.6rem;
+}
+.answer-quad > li { --tile-color: var(--quad-red); --tile-ink: var(--quad-ink); }
+.answer-quad > li:nth-child(2) { --tile-color: var(--quad-yellow); --tile-ink: var(--quad-ink-on-yellow); }
+.answer-quad > li:nth-child(3) { --tile-color: var(--quad-blue); }
+.answer-quad > li:nth-child(4) { --tile-color: var(--quad-green); }
+/* Undo the generic list-row look so each item is just its colored section. */
+.answer-quad.answer-quad > li {
+  display: block;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+}
+.answer-quad li > button,
+.answer-quad.stage-options > li,
+.answer-quad.tv-options > li {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.75rem;
+  text-align: center;
+  font-family: var(--display);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  color: var(--tile-ink);
+  background: var(--tile-color);
+  border: 0;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+}
+.stage--question .answer-quad li > button,
+.stage--question .answer-quad.stage-options > li {
+  font-size: clamp(1.05rem, 1.6vh + 1vw, 2rem);
+}
+.answer-quad li > button:hover {
+  background: var(--tile-color);
+  border-color: transparent;
+  filter: brightness(1.08);
+}
+.answer-quad li > button:disabled {
+  background: var(--tile-color);
+  color: var(--tile-ink);
+  opacity: 0.65;
+}
+.answer-quad li > button:focus-visible { box-shadow: 0 0 0 4px var(--focus-ring); }
+.answer-quad.answer-quad .answer-tile__shape { color: inherit; font-size: 1.1em; }
+.answer-quad.tv-options strong { color: inherit; }
+
+/* Challenge and "seen before" sit at the very bottom of the screen. */
+.question-help { display: grid; gap: 0.5rem; }
+.host-question-controls { display: grid; gap: 0.5rem; justify-items: start; }

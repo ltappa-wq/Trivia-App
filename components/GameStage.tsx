@@ -14,13 +14,9 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { focusPhase, phaseAnnouncement } from "@/lib/accessibility";
 import { GetReady } from "@/components/GetReady";
-import { ChallengeActions } from "@/components/ChallengeActions";
 import { QuestionStage } from "@/components/QuestionStage";
 import { ReviewStage } from "@/components/ReviewStage";
-import { RepeatReport } from "@/components/RepeatReport";
-import { formatNumber } from "@/lib/formatScore";
 import type { GamePhase } from "@/lib/gamePhase";
-import type { ChallengeKind } from "@/lib/challenge";
 import type { SubmitResult } from "@/app/actions/submitAnswer";
 import type {
   AnswerDistribution as AnswerDistributionData,
@@ -36,7 +32,7 @@ export interface GameStageProps {
   phase: GamePhase;
   question: ClientQuestion | null;
   currentIndex: number;
-  /** Total questions in the game, for the "Question X of Y" label every role sees. */
+  /** Total questions in the game. The pages show "Question X of Y" in their headers. */
   questionCount?: number;
   revealAt: string | null;
   /** Clock offset (serverNow - clientNow) for the server-anchored 3-2-1. */
@@ -50,10 +46,6 @@ export interface GameStageProps {
   distribution: AnswerDistributionData | null;
   /** Review-phase right/wrong results for the current question (both roles). */
   results?: QuestionResultsData | null;
-  challenging: boolean;
-  challengeError: string | null;
-  showAnswerDispute: boolean;
-  onChallenge: (type: ChallengeKind) => void;
   onResult?: (result: SubmitResult | null) => void;
   /** Host pacing controls (Next question / Finish game), rendered under the stage. */
   controls?: ReactNode;
@@ -79,7 +71,6 @@ function GameStageContent({
   doublePoints,
   question,
   currentIndex,
-  questionCount,
   revealAt,
   offset,
   remaining,
@@ -90,10 +81,6 @@ function GameStageContent({
   reveal,
   distribution,
   results,
-  challenging,
-  challengeError,
-  showAnswerDispute,
-  onChallenge,
   onResult,
   controls,
 }: GameStageProps) {
@@ -105,7 +92,6 @@ function GameStageContent({
     if (!revealAt) return null;
     return (
       <section className="stage">
-        <QuestionProgress currentIndex={currentIndex} questionCount={questionCount} />
         <GetReady revealAt={revealAt} offset={offset} doublePoints={doublePoints} />
       </section>
     );
@@ -118,7 +104,6 @@ function GameStageContent({
   if (phase.phase === "review") {
     return (
       <section className="stage stage--review">
-        <QuestionProgress currentIndex={currentIndex} questionCount={questionCount} />
         <h2 tabIndex={-1}>Question review</h2>
         {/* Keep the question on screen while its answer is revealed. */}
         <div className="review-question">
@@ -135,15 +120,8 @@ function GameStageContent({
           showMyPick={!isHost && playerToken !== null && !spectating}
           myAnswer={myAnswer ?? null}
           isHost={isHost}
-          // A spectator has no stake in this question and nothing to dispute.
-          canChallenge={playerToken !== null && !spectating}
-          challenging={challenging}
-          challengeError={challengeError}
-          showAnswerDispute={showAnswerDispute}
-          onChallenge={onChallenge}
         />
-        {/* Anyone with a seat can say they've seen it before; keyed per question. */}
-        {playerToken !== null && !phase.voided && <RepeatReport key={currentIndex} token={playerToken} />}
+        {/* Challenge and "seen before" live at the bottom of the page (QuestionHelp). */}
         {controls}
       </section>
     );
@@ -155,8 +133,8 @@ function GameStageContent({
   const voided = paused ? question.voided : phase.voided;
 
   return (
-    <section className="stage">
-      <QuestionProgress currentIndex={currentIndex} questionCount={questionCount} />
+    // The question and its answer quadrant fill the screen below the header.
+    <section className="stage stage--question">
       <QuestionStage
         question={question}
         timerMs={timerMs}
@@ -169,27 +147,7 @@ function GameStageContent({
         myAnswer={myAnswer}
         onResult={onResult}
       />
-      {/* Live-phase challenges stay open while a question is answerable. */}
-      {!paused && !voided && !spectating && playerToken !== null && (
-        <ChallengeActions
-          challenging={challenging}
-          challengeError={challengeError}
-          showAnswerDispute={showAnswerDispute}
-          onChallenge={onChallenge}
-          collapsed
-        />
-      )}
       {controls}
     </section>
-  );
-}
-
-/** "Question 3 of 10", shown above every live phase for host and players alike. */
-function QuestionProgress({ currentIndex, questionCount }: { currentIndex: number; questionCount?: number }) {
-  if (currentIndex < 0 || !questionCount) return null;
-  return (
-    <p className="question-progress">
-      Question {formatNumber(currentIndex + 1)} of {formatNumber(questionCount)}
-    </p>
   );
 }

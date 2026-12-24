@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, localDatabase } from "./test";
-import { answerFirstOption, hostCreateGame, playerJoin, questionPrompt } from "./helpers";
+import { answerFirstOption, hostCreateGame, openSettings, playerJoin, questionPrompt } from "./helpers";
 
 test("mixed fixture game: review, MC, typed, accessible binary tiles, TV, recap and rematch", async ({ browser, trackGame }) => {
   const hostCtx = await browser.newContext();
@@ -18,6 +18,7 @@ test("mixed fixture game: review, MC, typed, accessible binary tiles, TV, recap 
     const review = host.getByRole("region", { name: "Question review" });
     await expect(review).toContainText("Fixture 3: 2 is an even number.");
     await expect(review).toContainText("True — Correct answer");
+    await openSettings(host);
     await host.getByRole("button", { name: "Open TV display", exact: true }).click();
     const url = await host.getByRole("link", { name: "Open read-only TV screen" }).getAttribute("href");
     const tv = await tvCtx.newPage();

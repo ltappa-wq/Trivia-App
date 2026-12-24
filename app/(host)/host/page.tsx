@@ -52,7 +52,10 @@ import { formatNumber } from "@/lib/formatScore";
 import { JoinToast } from "@/components/JoinToast";
 import { Rematch } from "@/components/Rematch";
 import { GameOver } from "@/components/GameOver";
-import { GameFeedback, SoundToggle } from "@/components/GameFeedback";
+import { GameFeedback } from "@/components/GameFeedback";
+import { SettingsMenu } from "@/components/SettingsMenu";
+import { QuestionHelp } from "@/components/QuestionHelp";
+import { questionProgressLabel } from "@/lib/questionProgress";
 import { RoundRecap, useRoundSnapshot } from "@/components/RoundRecap";
 import { RoundLeaderboard } from "@/components/RoundLeaderboard";
 import { ManagePlayers } from "@/components/ManagePlayers";
@@ -351,6 +354,7 @@ function HostView() {
   const ended = phase.phase === "ended";
   const getReady = phase.phase === "get_ready";
   const onLastQuestion = isLastIndex(game.current_index, game.question_count);
+  const live = started && !ended;
 
   // Pacing authority stays here — the shared stage renders it, but only the host
   // decides when the room moves on.
@@ -365,24 +369,24 @@ function HostView() {
   );
 
   return (
-    <main className="host-view">
+    <main className={live ? "host-view host-view--live" : "host-view"}>
       <ConnectionNotice connected={connected} />
       {token && <FamilySafetyNote key={`${code}:${token}`} code={code} token={token} refreshKey={`${starting}:${busy}:${questionsPrepared}:${game.current_index}`} />}
-      <header>
-        <h1 tabIndex={-1}>Room {game.code}</h1>
-        <p>
-          {game.status === "lobby"
-            ? "Waiting to start"
-            : ended
-              ? "Game over"
-              // The live stage below shows "Question X of Y" to every role, so
-              // the header only states the room's status.
-              : getReady
-                ? "Get ready"
-                : "Game in progress"}
-        </p>
-        {phase.phase !== "ended" && <SoundToggle />}
-        <DisplayLink key={token} code={code} token={token!} />
+      <header className="game-header">
+        <div className="game-header__text">
+          <h1 tabIndex={-1}>Room {game.code}</h1>
+          <p>
+            {game.status === "lobby"
+              ? "Waiting to start"
+              : ended
+                ? "Game over"
+                // Every live screen shows how far through the game the room is.
+                : <span className="game-header__progress">{questionProgressLabel(game.current_index, game.question_count)}</span>}
+          </p>
+        </div>
+        <SettingsMenu>
+          <DisplayLink key={token} code={code} token={token!} />
+        </SettingsMenu>
       </header>
       {phase.phase === "lobby" && <LobbyAccessibility code={game.code} />}
       <GameFeedback phase={phase.phase} remaining={remaining}
@@ -491,12 +495,6 @@ function HostView() {
         </section>
       )}
 
-      {phase.phase === "question" && (
-        <section>
-          <AnswerProgress state={state} token={token} isHost />
-          <button type="button" disabled={busy} onClick={handleCloseNow}>End question now</button>
-        </section>
-      )}
       <div className="host-live">
       <GameStage
         timerMs={answerTimerMs(game, question)}
@@ -517,11 +515,9 @@ function HostView() {
         reveal={reveal}
         distribution={dist}
         results={results?.index === game.current_index ? results : null}
-        challenging={challenging}
-        challengeError={challengeError}
-        showAnswerDispute={false}
-        onChallenge={(t) => void raiseChallenge(t)}
-        controls={<>{pacingControls}<ReviewAutoAdvance game={game} offset={offset} busy={busy} onToggle={handleAutoAdvance} /></>}
+        // During a question the pacing buttons move to the bottom of the screen
+        // so the question and its answers fill the view.
+        controls={phase.phase === "question" ? undefined : <>{pacingControls}<ReviewAutoAdvance game={game} offset={offset} busy={busy} onToggle={handleAutoAdvance} /></>}
       />
 
       {phase.phase === "review" && state && <RoundRecap state={state} baseline={roundBaseline} />}
@@ -542,6 +538,28 @@ function HostView() {
         </section>
       )}
       </div>
+
+      {/* The very bottom of the question screen: who is still answering, and
+          the host's controls for closing or moving on. */}
+      {phase.phase === "question" && (
+        <section className="host-question-controls">
+          <AnswerProgress state={state} token={token} isHost />
+          <button type="button" disabled={busy} onClick={handleCloseNow}>End question now</button>
+          {pacingControls}
+          <ReviewAutoAdvance game={game} offset={offset} busy={busy} onToggle={handleAutoAdvance} />
+        </section>
+      )}
+
+      <QuestionHelp
+        phase={phase}
+        currentIndex={game.current_index}
+        playerToken={cred.playerToken ?? null}
+        spectating={false}
+        challenging={challenging}
+        challengeError={challengeError}
+        showAnswerDispute={false}
+        onChallenge={(t) => void raiseChallenge(t)}
+      />
 
       {ended && (
         <>

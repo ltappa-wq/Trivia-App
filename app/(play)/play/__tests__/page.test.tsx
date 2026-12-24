@@ -86,3 +86,38 @@ describe("removed seat", () => {
     expect(await screen.findByRole("heading", { name: "You’re no longer in this game" })).toBeTruthy();
   });
 });
+
+describe("game screen layout", () => {
+  it("shows the room and question count in the header with a settings gear, and no sound button outside it", async () => {
+    mocks.state = state();
+    mocks.state.my_answer = null;
+    const { container } = render(<PlayPage />);
+    await screen.findByRole("heading", { name: "Capital?" });
+    const header = container.querySelector("header")!;
+    expect(header.textContent).toContain("Room ABC123");
+    expect(header.textContent).toContain("Question 1 of 5");
+    expect(screen.getByRole("button", { name: "Settings" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Sounds & Haptics/ })).toBeNull();
+  });
+
+  it("puts the answers in a colored quadrant right under the question", async () => {
+    mocks.state = state();
+    mocks.state.my_answer = null;
+    const { container } = render(<PlayPage />);
+    await screen.findByRole("heading", { name: "Capital?" });
+    const quad = container.querySelector(".stage--question > ul.answer-quad");
+    expect(quad?.querySelectorAll("li button")).toHaveLength(2);
+  });
+
+  it("puts challenge and seen-before at the very bottom of the answer screen", async () => {
+    mocks.state = state();
+    mocks.state.game = { ...mocks.state.game, reviewing: true };
+    mocks.state.leaderboard = [{ id: "p", username: "Ada", score: 0 }];
+    render(<PlayPage />);
+    const seen = await screen.findByRole("button", { name: "Seen this question before?" });
+    const challenge = screen.getByRole("button", { name: "Challenge this question" });
+    const board = screen.getByRole("heading", { name: "Leaderboard" });
+    expect(board.compareDocumentPosition(challenge) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(challenge.compareDocumentPosition(seen) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});

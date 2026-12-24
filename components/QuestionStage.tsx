@@ -11,6 +11,7 @@
 import { ANSWER_TIMER_MS } from "@/lib/gameConfig";
 import { AnswerPanel } from "@/components/AnswerPanel";
 import { Countdown } from "@/components/Countdown";
+import { TILE_SHAPES } from "@/lib/answerShapes";
 import type { SubmitResult } from "@/app/actions/submitAnswer";
 import type { ClientQuestion, MyAnswer } from "@/lib/db/types";
 
@@ -87,9 +88,12 @@ export function QuestionStage({
         // nothing to list, and the prompt plus countdown above is the whole
         // question — which is exactly what the phones show too.
         question.mode !== "type_answer" && (
-          <ol className="stage-options">
+          <ol className={`stage-options answer-quad${question.mode === "true_false" ? " answer-quad--two" : ""}`} aria-label="Answer choices">
             {(question.options ?? []).map((opt, i) => (
-              <li key={i}>{opt}</li>
+              <li key={i}>
+                <span className="answer-tile__shape" aria-hidden="true">{TILE_SHAPES[i % TILE_SHAPES.length]}</span>
+                <span className="answer-tile__text">{opt}</span>
+              </li>
             ))}
           </ol>
         )
